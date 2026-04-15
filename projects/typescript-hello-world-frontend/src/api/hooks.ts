@@ -10,11 +10,15 @@ import { apiClient } from './client'
 import { executionProposalQueryKeys, strategyQueryKeys } from './queryKeys'
 import type {
   CreateStrategyRequest,
+  CancelExecutionSignatureRequest,
   ExecutionProposalDetailDto,
   ExecutionProposalListQuery,
   ExecutionProposalSummaryDto,
+  PreparedExecutionDto,
+  PrepareExecutionProposalRequest,
   StrategyDetailDto,
   StrategySummaryDto,
+  SubmitExecutionProposalRequest,
   UpdateStrategyRequest,
 } from './schemas'
 
@@ -97,5 +101,46 @@ export function useExecutionProposal(id: string): UseQueryResult<ExecutionPropos
     queryKey: executionProposalQueryKeys.detail(id),
     queryFn: () => apiClient.getExecutionProposal(id),
     enabled: Boolean(id),
+  })
+}
+
+export function usePrepareExecutionProposal(
+  id: string,
+): UseMutationResult<PreparedExecutionDto, Error, PrepareExecutionProposalRequest> {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload) => apiClient.prepareExecutionProposal(id, payload),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: executionProposalQueryKeys.all })
+    },
+  })
+}
+
+export function useSubmitExecutionProposal(
+  id: string,
+): UseMutationResult<ExecutionProposalDetailDto, Error, SubmitExecutionProposalRequest> {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload) => apiClient.submitExecutionProposal(id, payload),
+    onSuccess: async (proposal) => {
+      await queryClient.invalidateQueries({ queryKey: executionProposalQueryKeys.lists() })
+      queryClient.setQueryData(executionProposalQueryKeys.detail(proposal.id), proposal)
+    },
+  })
+}
+
+export function useCancelExecutionSignature(
+  id: string,
+): UseMutationResult<ExecutionProposalDetailDto, Error, CancelExecutionSignatureRequest> {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (payload) => apiClient.cancelExecutionSignature(id, payload),
+    onSuccess: async (proposal) => {
+      await queryClient.invalidateQueries({ queryKey: executionProposalQueryKeys.lists() })
+      queryClient.setQueryData(executionProposalQueryKeys.detail(proposal.id), proposal)
+    },
   })
 }

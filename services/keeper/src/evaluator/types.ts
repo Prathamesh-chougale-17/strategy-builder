@@ -54,7 +54,7 @@ export interface ProposalDraft {
   proposedAt: string
   quoteSnapshot?: QuoteInput
   reason: string
-  status: 'pending_approval'
+  status: 'pending'
   strategyHash: string
   strategyId: string
   strategyVersion: StrategyDsl['version']

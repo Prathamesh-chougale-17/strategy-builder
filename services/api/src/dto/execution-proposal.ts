@@ -1,5 +1,6 @@
 import {
   ExecutionAttemptSchema,
+  ExecutionAuditEventSchema,
   ExecutionPreflightSchema,
   ExecutionProposalSchema,
   ExecutionQuoteSchema,
@@ -27,6 +28,26 @@ export const ExecutionProposalDetailDtoSchema = ExecutionProposalSummaryDtoSchem
 
 export type ExecutionProposalSummaryDto = z.infer<typeof ExecutionProposalSummaryDtoSchema>
 export type ExecutionProposalDetailDto = z.infer<typeof ExecutionProposalDetailDtoSchema>
+
+export function mapExecutionAttemptDto(attempt: ExecutionProposalDetailRecord['attempts'][number]) {
+  return ExecutionAttemptSchema.parse({
+    id: attempt.id,
+    proposalId: attempt.proposalId,
+    status: attempt.status,
+    requestedAt: attempt.requestedAt.toISOString(),
+    preparedAt: attempt.preparedAt?.toISOString(),
+    submittedAt: attempt.submittedAt?.toISOString(),
+    completedAt: attempt.completedAt?.toISOString(),
+    confirmationRound: attempt.confirmationRound ?? undefined,
+    idempotencyKey: attempt.idempotencyKey ?? undefined,
+    transactionIds: attempt.transactionIds,
+    auditTrail: attempt.auditTrailJson
+      ? z.array(ExecutionAuditEventSchema).parse(attempt.auditTrailJson)
+      : undefined,
+    errorCode: attempt.errorCode ?? undefined,
+    errorMessage: attempt.errorMessage ?? undefined,
+  })
+}
 
 function mapExecutionProposalBase(record: ExecutionProposalSummaryRecord | ExecutionProposalDetailRecord) {
   return {
@@ -59,19 +80,7 @@ export function mapExecutionProposalDetail(record: ExecutionProposalDetailRecord
   return ExecutionProposalDetailDtoSchema.parse({
     ...mapExecutionProposalBase(record),
     attemptCount: record.attempts.length,
-    attempts: record.attempts.map((attempt: ExecutionProposalDetailRecord['attempts'][number]) =>
-      ExecutionAttemptSchema.parse({
-        id: attempt.id,
-        proposalId: attempt.proposalId,
-        status: attempt.status,
-        requestedAt: attempt.requestedAt.toISOString(),
-        submittedAt: attempt.submittedAt?.toISOString(),
-        completedAt: attempt.completedAt?.toISOString(),
-        transactionIds: attempt.transactionIds,
-        errorCode: attempt.errorCode ?? undefined,
-        errorMessage: attempt.errorMessage ?? undefined,
-      }),
-    ),
+    attempts: record.attempts.map(mapExecutionAttemptDto),
     quoteSnapshot: record.quoteSnapshot
       ? {
           id: record.quoteSnapshot.id,

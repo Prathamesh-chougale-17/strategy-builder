@@ -35,6 +35,7 @@ describe('protocol input provider', () => {
     expect(bundle.metrics).toEqual([
       expect.objectContaining({
         metricId: 'price',
+        observedAt: '2026-04-15T02:05:00.000Z',
         value: '0.16',
       }),
     ])
@@ -42,15 +43,18 @@ describe('protocol input provider', () => {
       expect.objectContaining({
         assetId: 'algo',
         availableBalance: '250',
+        observedAt: '2026-04-15T02:05:00.000Z',
       }),
     ])
     expect(bundle.protocols).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
+          checkedAt: '2026-04-15T02:05:00.000Z',
           protocolId: 'tinyman',
           status: 'ready',
         }),
         expect.objectContaining({
+          checkedAt: '2026-04-15T02:05:00.000Z',
           protocolId: 'folks-finance',
           status: 'ready',
         }),
@@ -59,6 +63,7 @@ describe('protocol input provider', () => {
     expect(bundle.quotes).toEqual([
       expect.objectContaining({
         protocolId: 'tinyman',
+        quotedAt: '2026-04-15T02:05:00.000Z',
         sourceAssetId: 'algo',
         targetAssetId: 'usdc',
       }),

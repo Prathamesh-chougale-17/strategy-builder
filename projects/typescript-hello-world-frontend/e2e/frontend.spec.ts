@@ -73,7 +73,7 @@ function createProposal(overrides: Record<string, unknown> = {}) {
     strategyVersion: '1.0.0',
     strategyHash: 'hash-1',
     branchTaken: 'ifTrue',
-    status: 'pending_approval',
+    status: 'pending',
     proposedAt: '2026-04-15T10:10:00.000Z',
     expiresAt: '2026-04-15T10:20:00.000Z',
     reason: 'Price threshold breached',
@@ -245,5 +245,104 @@ test('execution proposal list renders keeper-created proposals', async ({ page }
   await page.goto('/execution-proposals')
 
   await expect(page.getByText('Price threshold breached')).toBeVisible()
-  await expect(page.getByRole('link', { name: /Price threshold breached/i })).toContainText('Pending Approval')
+  await expect(page.getByRole('link', { name: /Price threshold breached/i })).toContainText('Pending')
+})
+
+test('execution proposal approval flow prepares, signs, and records the result', async ({ page }) => {
+  let submittedRequest: unknown
+  const proposal = createProposal()
+  const prepared = {
+    auditTrail: [
+      {
+        actor: 'api',
+        message: 'Prepared adapter intent and typed client contract call for wallet review',
+        occurredAt: '2026-04-15T10:11:00.000Z',
+        status: 'prepared',
+      },
+      {
+        actor: 'api',
+        message: 'Execution proposal is awaiting explicit user wallet signature',
+        occurredAt: '2026-04-15T10:11:00.000Z',
+        status: 'awaiting_user_signature',
+      },
+    ],
+    attempt: {
+      id: 'attempt-1',
+      status: 'awaiting_user_signature',
+    },
+    contractCall: {
+      args: {
+        name: 'proposal:proposal-1:attempt:attempt-1',
+      },
+      contractName: 'HelloWorld',
+      method: 'hello',
+      network: 'localnet',
+      typedClient: 'HelloWorldClient',
+    },
+    expiresAt: proposal.expiresAt,
+    idempotencyKey: 'ui:proposal-1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY5HFKQ',
+    preparedAt: '2026-04-15T10:11:00.000Z',
+    preflight: proposal.preflight,
+    proposalId: proposal.id,
+    protocolIntent: {
+      actionType: 'swap',
+      createdAt: '2026-04-15T10:11:00.000Z',
+      guardrails: proposal.guardrails,
+      protocolId: 'tinyman',
+      sourceAssetId: 'algo',
+      steps: [
+        {
+          description: 'Mock swap operation routed through tinyman',
+          kind: 'protocol_operation',
+        },
+      ],
+      summary: 'Mock swap intent for algo',
+      targetAssetId: 'usdc',
+    },
+    status: 'awaiting_user_signature',
+  }
+
+  await page.route('**/api/execution-proposals/proposal-1**', async (route) => {
+    const request = route.request()
+    if (request.url().endsWith('/api/execution-proposals/proposal-1/prepare')) {
+      await route.fulfill({ json: prepared })
+      return
+    }
+
+    if (request.url().endsWith('/api/execution-proposals/proposal-1/submit')) {
+      submittedRequest = request.postDataJSON()
+      await route.fulfill({
+        json: createProposal({
+          status: 'confirmed',
+          attemptCount: 1,
+          attempts: [
+            {
+              completedAt: '2026-04-15T10:12:00.000Z',
+              confirmationRound: 1,
+              id: 'attempt-1',
+              idempotencyKey: prepared.idempotencyKey,
+              proposalId: proposal.id,
+              requestedAt: '2026-04-15T10:11:00.000Z',
+              status: 'confirmed',
+              submittedAt: '2026-04-15T10:12:00.000Z',
+              transactionIds: ['E2E-attempt-1'],
+            },
+          ],
+        }),
+      })
+      return
+    }
+
+    await route.fulfill({ json: proposal })
+  })
+
+  await page.goto('/execution-proposals/proposal-1')
+  await page.getByTestId('approve-proposal-button').click()
+
+  await expect(page.getByTestId('prepared-execution-summary')).toContainText('HelloWorldClient')
+  await expect(page.getByTestId('proposal-approval-success')).toBeVisible()
+  await expect.poll(() => submittedRequest).toMatchObject({
+    attemptId: 'attempt-1',
+    transactionIds: ['E2E-attempt-1'],
+  })
 })

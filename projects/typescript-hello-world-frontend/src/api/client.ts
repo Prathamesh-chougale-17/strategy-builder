@@ -2,21 +2,29 @@ import { z } from 'zod'
 
 import {
   ApiErrorSchema,
+  CancelExecutionSignatureRequestSchema,
   CreateStrategyRequestSchema,
   ExecutionProposalDetailDtoSchema,
   ExecutionProposalListQuerySchema,
   ExecutionProposalSummaryDtoSchema,
+  PreparedExecutionDtoSchema,
+  PrepareExecutionProposalRequestSchema,
   StrategyDetailDtoSchema,
   StrategySummaryDtoSchema,
+  SubmitExecutionProposalRequestSchema,
   UpdateStrategyRequestSchema,
   type ApiErrorDetail,
   type ApiErrorResponse,
+  type CancelExecutionSignatureRequest,
   type CreateStrategyRequest,
   type ExecutionProposalDetailDto,
   type ExecutionProposalListQuery,
   type ExecutionProposalSummaryDto,
+  type PreparedExecutionDto,
+  type PrepareExecutionProposalRequest,
   type StrategyDetailDto,
   type StrategySummaryDto,
+  type SubmitExecutionProposalRequest,
   type UpdateStrategyRequest,
 } from './schemas'
 
@@ -130,5 +138,29 @@ export const apiClient = {
   },
   getExecutionProposal(id: string): Promise<ExecutionProposalDetailDto> {
     return request(`/execution-proposals/${id}`, ExecutionProposalDetailDtoSchema)
+  },
+  prepareExecutionProposal(id: string, payload: PrepareExecutionProposalRequest): Promise<PreparedExecutionDto> {
+    return request(`/execution-proposals/${id}/prepare`, PreparedExecutionDtoSchema, {
+      method: 'POST',
+      body: JSON.stringify(PrepareExecutionProposalRequestSchema.parse(payload)),
+    })
+  },
+  submitExecutionProposal(
+    id: string,
+    payload: SubmitExecutionProposalRequest,
+  ): Promise<ExecutionProposalDetailDto> {
+    return request(`/execution-proposals/${id}/submit`, ExecutionProposalDetailDtoSchema, {
+      method: 'POST',
+      body: JSON.stringify(SubmitExecutionProposalRequestSchema.parse(payload)),
+    })
+  },
+  cancelExecutionSignature(
+    id: string,
+    payload: CancelExecutionSignatureRequest,
+  ): Promise<ExecutionProposalDetailDto> {
+    return request(`/execution-proposals/${id}/cancel-signature`, ExecutionProposalDetailDtoSchema, {
+      method: 'POST',
+      body: JSON.stringify(CancelExecutionSignatureRequestSchema.parse(payload)),
+    })
   },
 }

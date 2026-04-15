@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createTestQueryClient } from '../test/render'
 import { apiClient } from './client'
-import { useCreateStrategy, useStrategies } from './hooks'
-import { strategyQueryKeys } from './queryKeys'
+import { useCreateStrategy, usePrepareExecutionProposal, useStrategies } from './hooks'
+import { executionProposalQueryKeys, strategyQueryKeys } from './queryKeys'
 
 vi.mock('./client', () => ({
   apiClient: {
@@ -18,6 +18,9 @@ vi.mock('./client', () => ({
     unpauseStrategy: vi.fn(),
     listExecutionProposals: vi.fn(),
     getExecutionProposal: vi.fn(),
+    prepareExecutionProposal: vi.fn(),
+    submitExecutionProposal: vi.fn(),
+    cancelExecutionSignature: vi.fn(),
   },
 }))
 
@@ -35,6 +38,7 @@ describe('api hooks', () => {
   beforeEach(() => {
     vi.mocked(apiClient.listStrategies).mockReset()
     vi.mocked(apiClient.createStrategy).mockReset()
+    vi.mocked(apiClient.prepareExecutionProposal).mockReset()
   })
 
   it('loads strategy lists through the centralized query hook', async () => {
@@ -145,5 +149,82 @@ describe('api hooks', () => {
 
     expect(apiClient.createStrategy).toHaveBeenCalled()
     expect(queryClient.getQueryData(strategyQueryKeys.detail(createdStrategy.id))).toEqual(createdStrategy)
+  })
+
+  it('prepares execution proposals through the lifecycle mutation hook', async () => {
+    vi.mocked(apiClient.prepareExecutionProposal).mockResolvedValue({
+      auditTrail: [
+        {
+          actor: 'api',
+          message: 'Prepared adapter intent and typed client contract call for wallet review',
+          occurredAt: '2026-04-15T10:11:00.000Z',
+          status: 'prepared',
+        },
+        {
+          actor: 'api',
+          message: 'Execution proposal is awaiting explicit user wallet signature',
+          occurredAt: '2026-04-15T10:11:00.000Z',
+          status: 'awaiting_user_signature',
+        },
+      ],
+      attempt: {
+        id: 'attempt-1',
+        status: 'awaiting_user_signature',
+      },
+      contractCall: {
+        args: {
+          name: 'proposal:proposal-1:attempt:attempt-1',
+        },
+        contractName: 'HelloWorld',
+        method: 'hello',
+        network: 'localnet',
+        typedClient: 'HelloWorldClient',
+      },
+      expiresAt: '2026-04-15T10:20:00.000Z',
+      idempotencyKey: 'prepare-key',
+      preparedAt: '2026-04-15T10:11:00.000Z',
+      preflight: {
+        checks: [
+          {
+            code: 'protocol_state',
+            message: 'Protocol ready',
+            status: 'pass',
+          },
+        ],
+        evaluatedAt: '2026-04-15T10:10:00.000Z',
+      },
+      proposalId: 'proposal-1',
+      protocolIntent: {
+        actionType: 'swap',
+        createdAt: '2026-04-15T10:11:00.000Z',
+        protocolId: 'tinyman',
+        sourceAssetId: 'algo',
+        steps: [
+          {
+            description: 'Mock swap operation routed through tinyman',
+            kind: 'protocol_operation',
+          },
+        ],
+        summary: 'Mock swap intent for algo',
+        targetAssetId: 'usdc',
+      },
+      status: 'awaiting_user_signature',
+    })
+
+    const { Wrapper, queryClient } = createWrapper()
+    const { result } = renderHook(() => usePrepareExecutionProposal('proposal-1'), { wrapper: Wrapper })
+
+    await act(async () => {
+      await result.current.mutateAsync({
+        idempotencyKey: 'prepare-key',
+        walletAddress: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY5HFKQ',
+      })
+    })
+
+    expect(apiClient.prepareExecutionProposal).toHaveBeenCalledWith('proposal-1', {
+      idempotencyKey: 'prepare-key',
+      walletAddress: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAY5HFKQ',
+    })
+    expect(queryClient.isFetching({ queryKey: executionProposalQueryKeys.all })).toBe(0)
   })
 })

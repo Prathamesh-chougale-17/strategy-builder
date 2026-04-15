@@ -16,7 +16,7 @@ interface CreatePersistedStrategyOptions {
 
 interface CreatePersistedExecutionProposalOptions {
   fixtureName?: StrategyFixtureName
-  status?: 'pending_approval' | 'approved' | 'rejected' | 'expired' | 'cancelled'
+  status?: 'pending' | 'prepared' | 'awaiting_user_signature' | 'submitted' | 'confirmed' | 'failed' | 'cancelled'
   walletAddress?: string
 }
 
@@ -63,7 +63,7 @@ export async function createPersistedExecutionProposal(
       strategyVersionId: currentVersion.id,
       strategyHash: currentVersion.strategyHash,
       branchTaken: 'ifTrue',
-      status: options?.status ?? 'pending_approval',
+      status: options?.status ?? 'pending',
       expiresAt: new Date(Date.now() + 60 * 60 * 1000),
       reason: 'Trigger threshold satisfied during keeper evaluation',
       idempotencyKey: `proposal-${randomUUID()}`,
@@ -149,7 +149,7 @@ export async function createPersistedExecutionProposal(
       attempts: {
         create: [
           {
-            status: 'queued',
+            status: 'pending',
             transactionIds: [],
           },
           {

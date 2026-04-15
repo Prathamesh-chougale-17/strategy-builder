@@ -148,11 +148,46 @@ curl -X POST http://127.0.0.1:3100/strategies/<strategy-id>/unpause
 List execution proposals:
 
 ```bash
-curl "http://127.0.0.1:3100/execution-proposals?status=pending_approval"
+curl "http://127.0.0.1:3100/execution-proposals?status=pending"
 ```
 
 Get a single execution proposal:
 
 ```bash
 curl http://127.0.0.1:3100/execution-proposals/<proposal-id>
+```
+
+Prepare an assisted execution intent:
+
+```bash
+curl -X POST http://127.0.0.1:3100/execution-proposals/<proposal-id>/prepare \
+  -H "content-type: application/json" \
+  -d '{
+    "walletAddress": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "idempotencyKey": "manual-prepare-key"
+  }'
+```
+
+Record a signed result after the wallet submits transactions:
+
+```bash
+curl -X POST http://127.0.0.1:3100/execution-proposals/<proposal-id>/submit \
+  -H "content-type: application/json" \
+  -d '{
+    "attemptId": "<attempt-id>",
+    "idempotencyKey": "manual-prepare-key",
+    "transactionIds": ["<tx-id>"],
+    "confirmationRound": 1234
+  }'
+```
+
+Cancel a wallet signature flow:
+
+```bash
+curl -X POST http://127.0.0.1:3100/execution-proposals/<proposal-id>/cancel-signature \
+  -H "content-type: application/json" \
+  -d '{
+    "attemptId": "<attempt-id>",
+    "reason": "User closed wallet approval modal"
+  }'
 ```

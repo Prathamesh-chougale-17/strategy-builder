@@ -3,7 +3,16 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useExecutionProposals } from '../../api/hooks'
 import { formatDateTime, formatStatusLabel } from '../../lib/format'
 
-const statusOptions = ['', 'pending_approval', 'approved', 'rejected', 'expired', 'cancelled'] as const
+const statusOptions = [
+  '',
+  'pending',
+  'prepared',
+  'awaiting_user_signature',
+  'submitted',
+  'confirmed',
+  'failed',
+  'cancelled',
+] as const
 
 export function ProposalsPage() {
   const [searchParams, setSearchParams] = useSearchParams()

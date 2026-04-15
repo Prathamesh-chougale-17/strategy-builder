@@ -1,3 +1,4 @@
+export * from './assisted-execution.js'
 export * from './catalog.js'
 export * from './execution.js'
 export * from './primitives.js'

@@ -1,6 +1,12 @@
 import type { FastifyPluginCallback } from 'fastify'
 
-import { parseExecutionProposalIdParams, parseListExecutionProposalsQuery } from '../schemas/execution-proposal.js'
+import {
+  parseCancelExecutionSignatureRequest,
+  parseExecutionProposalIdParams,
+  parseListExecutionProposalsQuery,
+  parsePrepareExecutionRequest,
+  parseSubmitExecutionResultRequest,
+} from '../schemas/execution-proposal.js'
 import type { ExecutionProposalService } from '../services/execution-proposal-service.js'
 
 export interface ExecutionProposalRoutesOptions {
@@ -16,6 +22,24 @@ export const executionProposalRoutes: FastifyPluginCallback<ExecutionProposalRou
   app.get('/execution-proposals/:id', async (request) => {
     const params = parseExecutionProposalIdParams(request.params)
     return options.service.getById(params.id)
+  })
+
+  app.post('/execution-proposals/:id/prepare', async (request) => {
+    const params = parseExecutionProposalIdParams(request.params)
+    const body = parsePrepareExecutionRequest(request.body)
+    return options.service.prepare(params.id, body)
+  })
+
+  app.post('/execution-proposals/:id/submit', async (request) => {
+    const params = parseExecutionProposalIdParams(request.params)
+    const body = parseSubmitExecutionResultRequest(request.body)
+    return options.service.submitResult(params.id, body)
+  })
+
+  app.post('/execution-proposals/:id/cancel-signature', async (request) => {
+    const params = parseExecutionProposalIdParams(request.params)
+    const body = parseCancelExecutionSignatureRequest(request.body)
+    return options.service.cancelSignature(params.id, body)
   })
 
   done()

@@ -1,4 +1,13 @@
-import { ExecutionProposalStatusSchema, type ExecutionProposalStatus } from '@strategy-builder/shared-domain'
+import {
+  CancelExecutionSignatureRequestSchema,
+  ExecutionProposalStatusSchema,
+  PrepareExecutionRequestSchema,
+  SubmitExecutionResultRequestSchema,
+  type CancelExecutionSignatureRequest,
+  type ExecutionProposalStatus,
+  type PrepareExecutionRequest,
+  type SubmitExecutionResultRequest,
+} from '@strategy-builder/shared-domain'
 import { z } from 'zod'
 
 import { parseWithSchema } from '../lib/validation.js'
@@ -27,4 +36,16 @@ export function parseExecutionProposalIdParams(input: unknown): { id: string } {
 
 export function parseListExecutionProposalsQuery(input: unknown): ListExecutionProposalsQuery {
   return parseWithSchema(ListExecutionProposalsQuerySchema, input, 'query')
+}
+
+export function parsePrepareExecutionRequest(input: unknown): PrepareExecutionRequest {
+  return parseWithSchema(PrepareExecutionRequestSchema, input, 'body')
+}
+
+export function parseSubmitExecutionResultRequest(input: unknown): SubmitExecutionResultRequest {
+  return parseWithSchema(SubmitExecutionResultRequestSchema, input, 'body')
+}
+
+export function parseCancelExecutionSignatureRequest(input: unknown): CancelExecutionSignatureRequest {
+  return parseWithSchema(CancelExecutionSignatureRequestSchema, input, 'body')
 }

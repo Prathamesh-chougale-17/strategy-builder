@@ -16,6 +16,11 @@ const executionProposalSummaryArgs = {
 
 const executionProposalDetailArgs = {
   include: {
+    strategy: {
+      include: {
+        owner: true,
+      },
+    },
     strategyVersion: true,
     attempts: {
       orderBy: {
@@ -29,6 +34,8 @@ const executionProposalDetailArgs = {
 export type ExecutionProposalSummaryRecord = Prisma.ExecutionProposalGetPayload<typeof executionProposalSummaryArgs>
 
 export type ExecutionProposalDetailRecord = Prisma.ExecutionProposalGetPayload<typeof executionProposalDetailArgs>
+
+export type ExecutionAttemptRecord = Prisma.ExecutionAttemptGetPayload<Record<string, never>>
 
 export interface ExecutionProposalFilters {
   status?: ExecutionProposalStatus
@@ -61,6 +68,111 @@ export function createExecutionProposalRepository(prisma: ApiPrismaClient) {
       return prisma.executionProposal.findUnique({
         where: { id },
         ...executionProposalDetailArgs,
+      })
+    },
+
+    async findAttemptByIdempotencyKey(idempotencyKey: string): Promise<ExecutionAttemptRecord | null> {
+      return prisma.executionAttempt.findUnique({
+        where: { idempotencyKey },
+      })
+    },
+
+    async createPreparedAttempt(input: {
+      attemptId: string
+      auditTrail: Prisma.InputJsonValue
+      executionIntent: Prisma.InputJsonValue
+      idempotencyKey: string
+      preparedAt: Date
+      proposalId: string
+    }): Promise<ExecutionAttemptRecord> {
+      return prisma.$transaction(async (transaction) => {
+        const attempt = await transaction.executionAttempt.create({
+          data: {
+            id: input.attemptId,
+            proposalId: input.proposalId,
+            status: 'awaiting_user_signature',
+            idempotencyKey: input.idempotencyKey,
+            preparedAt: input.preparedAt,
+            executionIntentJson: input.executionIntent,
+            auditTrailJson: input.auditTrail,
+          },
+        })
+
+        await transaction.executionProposal.update({
+          where: { id: input.proposalId },
+          data: {
+            status: 'awaiting_user_signature',
+          },
+        })
+
+        return attempt
+      })
+    },
+
+    async markAttemptSubmitted(input: {
+      attemptId: string
+      auditTrail: Prisma.InputJsonValue
+      completedAt?: Date
+      confirmationRound?: number
+      proposalId: string
+      signedPayload?: Prisma.InputJsonValue
+      status: 'submitted' | 'confirmed'
+      submittedAt: Date
+      transactionIds: string[]
+    }): Promise<ExecutionAttemptRecord> {
+      return prisma.$transaction(async (transaction) => {
+        const attempt = await transaction.executionAttempt.update({
+          where: { id: input.attemptId },
+          data: {
+            status: input.status,
+            submittedAt: input.submittedAt,
+            ...(input.completedAt ? { completedAt: input.completedAt } : {}),
+            ...(input.confirmationRound !== undefined ? { confirmationRound: input.confirmationRound } : {}),
+            transactionIds: input.transactionIds,
+            ...(input.signedPayload ? { signedPayloadJson: input.signedPayload } : {}),
+            auditTrailJson: input.auditTrail,
+          },
+        })
+
+        await transaction.executionProposal.update({
+          where: { id: input.proposalId },
+          data: {
+            status: input.status,
+          },
+        })
+
+        return attempt
+      })
+    },
+
+    async markAttemptCancelled(input: {
+      attemptId: string
+      auditTrail: Prisma.InputJsonValue
+      completedAt: Date
+      errorCode: string
+      errorMessage: string
+      proposalId: string
+    }): Promise<ExecutionAttemptRecord> {
+      return prisma.$transaction(async (transaction) => {
+        const attempt = await transaction.executionAttempt.update({
+          where: { id: input.attemptId },
+          data: {
+            status: 'cancelled',
+            completedAt: input.completedAt,
+            errorCode: input.errorCode,
+            errorMessage: input.errorMessage,
+            auditTrailJson: input.auditTrail,
+          },
+        })
+
+        await transaction.executionProposal.update({
+          where: { id: input.proposalId },
+          data: {
+            status: 'cancelled',
+          },
+        })
+
+        return attempt
       })
     },
   }

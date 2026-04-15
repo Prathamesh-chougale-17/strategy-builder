@@ -321,7 +321,7 @@ export function buildExecutionProposalDraft(options: ProposalDraftOptions): Prop
       strategyVersion: options.strategy.definition.version,
       strategyHash: options.strategy.strategyHash,
       branchTaken: options.decision.branchTaken,
-      status: 'pending_approval',
+      status: 'pending',
       proposedAt: options.evaluatedAt,
       expiresAt: new Date(Date.parse(options.evaluatedAt) + options.proposalTtlSeconds * 1000).toISOString(),
       reason: options.decision.reason,

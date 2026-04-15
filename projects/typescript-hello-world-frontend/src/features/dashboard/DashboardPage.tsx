@@ -10,7 +10,7 @@ export function DashboardPage() {
   const strategies = strategiesQuery.data ?? []
   const proposals = proposalsQuery.data ?? []
   const activeStrategies = strategies.filter((strategy) => strategy.status === 'active').length
-  const pendingProposals = proposals.filter((proposal) => proposal.status === 'pending_approval').length
+  const pendingProposals = proposals.filter((proposal) => proposal.status === 'pending').length
 
   return (
     <section className="page-section">

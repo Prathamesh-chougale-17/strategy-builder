@@ -13,6 +13,7 @@ import {
 
 export const ExecutionProposalStatusSchema = z.enum(executionProposalStatusValues)
 export const ExecutionAttemptStatusSchema = z.enum(executionAttemptStatusValues)
+export const ExecutionAuditActorSchema = z.enum(['keeper', 'api', 'wallet_user', 'system'])
 export const BranchTakenSchema = z.enum(['ifTrue', 'ifFalse'])
 export const GuardrailCheckStatusSchema = z.enum(['pass', 'fail', 'not_applicable'])
 export const GuardrailCheckCodeSchema = z.enum([
@@ -70,6 +71,14 @@ export const ExecutionPreflightSchema = z.object({
   checks: z.array(GuardrailCheckSchema).min(1),
 })
 
+export const ExecutionAuditEventSchema = z.object({
+  actor: ExecutionAuditActorSchema,
+  message: z.string().trim().min(1).max(500),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+  occurredAt: IsoDatetimeSchema,
+  status: ExecutionProposalStatusSchema,
+})
+
 export const ExecutionProposalSchema = z.object({
   id: EntityIdSchema,
   strategyId: EntityIdSchema,
@@ -92,15 +101,21 @@ export const ExecutionAttemptSchema = z.object({
   proposalId: EntityIdSchema,
   status: ExecutionAttemptStatusSchema,
   requestedAt: IsoDatetimeSchema,
+  preparedAt: IsoDatetimeSchema.optional(),
   submittedAt: IsoDatetimeSchema.optional(),
   completedAt: IsoDatetimeSchema.optional(),
+  confirmationRound: z.number().int().nonnegative().optional(),
+  idempotencyKey: z.string().trim().min(1).max(120).optional(),
   transactionIds: z.array(z.string().trim().min(1)).max(16),
+  auditTrail: z.array(ExecutionAuditEventSchema).optional(),
   errorCode: z.string().trim().min(1).max(80).optional(),
   errorMessage: z.string().trim().min(1).max(500).optional(),
 })
 
 export type ExecutionProposal = z.infer<typeof ExecutionProposalSchema>
 export type ExecutionAttempt = z.infer<typeof ExecutionAttemptSchema>
+export type ExecutionAuditActor = z.infer<typeof ExecutionAuditActorSchema>
+export type ExecutionAuditEvent = z.infer<typeof ExecutionAuditEventSchema>
 export type BranchTaken = z.infer<typeof BranchTakenSchema>
 export type GuardrailCheck = z.infer<typeof GuardrailCheckSchema>
 export type ExecutionPreflight = z.infer<typeof ExecutionPreflightSchema>

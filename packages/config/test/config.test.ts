@@ -22,6 +22,16 @@ describe('config package', () => {
     expect(config.NODE_ENV).toBe('test')
   })
 
+  it('treats an empty optional controller app id as unset', () => {
+    const config = loadApiConfig({
+      ...sharedEnv,
+      ALGO_CONTROLLER_APP_ID: '',
+    })
+
+    expect(config.ALGO_CONTROLLER_APP_ID).toBeUndefined()
+    expect(config.ALGO_NETWORK).toBe('localnet')
+  })
+
   it('builds a local database URL when env is omitted', () => {
     const config = loadApiConfig({})
 

@@ -128,7 +128,7 @@ describe('strategy evaluator', () => {
 
     expect(result.proposal).toMatchObject({
       branchTaken: 'ifTrue',
-      status: 'pending_approval',
+      status: 'pending',
       strategyId: strategy.id,
       strategyVersionId: strategy.currentVersionId,
       strategyVersion: '1.0.0',

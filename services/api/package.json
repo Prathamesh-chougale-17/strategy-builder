@@ -19,6 +19,7 @@
     "@strategy-builder/config": "file:../../packages/config",
     "@strategy-builder/shared-domain": "file:../../packages/shared-domain",
     "@strategy-builder/strategy-dsl": "file:../../packages/strategy-dsl",
+    "@strategy-builder/protocol-adapters": "file:../../packages/protocol-adapters",
     "@strategy-builder/logger": "file:../../packages/logger",
     "@prisma/adapter-pg": "^7.0.0",
     "@prisma/client": "^7.0.0",

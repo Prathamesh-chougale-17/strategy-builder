@@ -58,6 +58,7 @@ describe('mock protocol adapter', () => {
     expect(inputs.metrics).toEqual([
       expect.objectContaining({
         metricId: 'price',
+        observedAt: now,
         value: '0.16',
       }),
     ])
@@ -65,10 +66,12 @@ describe('mock protocol adapter', () => {
       expect.objectContaining({
         assetId: 'algo',
         availableBalance: '250',
+        observedAt: now,
       }),
     ])
     expect(inputs.protocols).toEqual([
       expect.objectContaining({
+        checkedAt: now,
         protocolId: 'tinyman',
         status: 'ready',
       }),
@@ -81,6 +84,7 @@ describe('mock protocol adapter', () => {
         amountIn: '25',
         amountOut: '39.6',
         priceImpactBps: 14,
+        quotedAt: now,
       }),
     )
   })

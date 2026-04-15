@@ -16,7 +16,13 @@ enum StrategyStatus {
 
 enum ExecutionProposalStatus {
   pending_approval
+  pending
+  prepared
+  awaiting_user_signature
   approved
+  submitted
+  confirmed
+  failed
   rejected
   expired
   cancelled
@@ -24,8 +30,12 @@ enum ExecutionProposalStatus {
 
 enum ExecutionAttemptStatus {
   queued
+  pending
+  prepared
+  awaiting_user_signature
   submitted
   succeeded
+  confirmed
   failed
   cancelled
 }
@@ -99,7 +109,7 @@ model ExecutionProposal {
   strategyVersion   StrategyVersion         @relation("ProposalStrategyVersion", fields: [strategyVersionId], references: [id], onDelete: Restrict)
   strategyHash      String                  @db.VarChar(64)
   branchTaken       BranchTaken
-  status            ExecutionProposalStatus @default(pending_approval)
+  status            ExecutionProposalStatus @default(pending)
   proposedAt        DateTime                @default(now()) @db.Timestamptz(6)
   expiresAt         DateTime                @db.Timestamptz(6)
   reason            String                  @db.VarChar(500)
@@ -121,11 +131,17 @@ model ExecutionAttempt {
   id             String                 @id @default(cuid())
   proposalId     String
   proposal       ExecutionProposal      @relation(fields: [proposalId], references: [id], onDelete: Cascade)
-  status         ExecutionAttemptStatus @default(queued)
+  status         ExecutionAttemptStatus @default(pending)
+  idempotencyKey String?                @unique @db.VarChar(120)
   requestedAt    DateTime               @default(now()) @db.Timestamptz(6)
+  preparedAt     DateTime?              @db.Timestamptz(6)
   submittedAt    DateTime?              @db.Timestamptz(6)
   completedAt    DateTime?              @db.Timestamptz(6)
+  confirmationRound Int?
   transactionIds String[]               @default([])
+  executionIntentJson Json?
+  signedPayloadJson Json?
+  auditTrailJson Json?
   errorCode      String?                @db.VarChar(80)
   errorMessage   String?                @db.VarChar(500)
   createdAt      DateTime               @default(now()) @db.Timestamptz(6)

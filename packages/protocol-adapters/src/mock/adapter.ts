@@ -31,6 +31,28 @@ async function loadFixtureBundle(fixturePath: string): Promise<StrategyInputBund
   return StrategyInputBundleSchema.parse(JSON.parse(rawFixture) as unknown)
 }
 
+function rebaseFixtureTimestamps(bundle: StrategyInputBundle, timestamp: string): StrategyInputBundle {
+  return {
+    loadedAt: timestamp,
+    metrics: bundle.metrics.map((metric) => ({
+      ...metric,
+      observedAt: timestamp,
+    })),
+    assets: bundle.assets.map((asset) => ({
+      ...asset,
+      observedAt: timestamp,
+    })),
+    protocols: bundle.protocols.map((protocol) => ({
+      ...protocol,
+      checkedAt: timestamp,
+    })),
+    quotes: bundle.quotes.map((quote) => ({
+      ...quote,
+      quotedAt: timestamp,
+    })),
+  }
+}
+
 function filterBundle(bundle: StrategyInputBundle, request: FetchMetricInputsRequest, protocolId: SupportedProtocolId): FetchMetricInputsResult {
   return {
     metrics: bundle.metrics.filter((metric) => metric.metricId === request.strategy.trigger.metricId),
@@ -63,15 +85,15 @@ export function createMockProtocolAdapter(options: MockProtocolAdapterOptions): 
       return options.protocolId === 'tinyman' ? ['swap'] : ['lend', 'withdraw']
     },
     async fetchMetricInputs(request): Promise<FetchMetricInputsResult> {
-      const bundle = await loadFixtureBundle(options.fixturePath)
+      const bundle = rebaseFixtureTimestamps(await loadFixtureBundle(options.fixturePath), request.now)
       return filterBundle(bundle, request, options.protocolId)
     },
     async quoteAction(request): Promise<ActionQuote | null> {
-      const bundle = await loadFixtureBundle(options.fixturePath)
+      const bundle = rebaseFixtureTimestamps(await loadFixtureBundle(options.fixturePath), request.now)
       return findQuote(bundle, request)
     },
     async validatePreconditions(request): Promise<ProtocolPreconditionResult> {
-      const bundle = await loadFixtureBundle(options.fixturePath)
+      const bundle = rebaseFixtureTimestamps(await loadFixtureBundle(options.fixturePath), request.now)
       const protocolState =
         bundle.protocols.find((protocol) => protocol.protocolId === options.protocolId) ??
         createProtocolState(options.protocolId, request.now, 'invalid', 'Mock fixture did not define protocol state')

@@ -1,6 +1,22 @@
 export const strategyStatusValues = ['draft', 'active', 'paused', 'archived'] as const
-export const executionProposalStatusValues = ['pending_approval', 'approved', 'rejected', 'expired', 'cancelled'] as const
-export const executionAttemptStatusValues = ['queued', 'submitted', 'succeeded', 'failed', 'cancelled'] as const
+export const executionProposalStatusValues = [
+  'pending',
+  'prepared',
+  'awaiting_user_signature',
+  'submitted',
+  'confirmed',
+  'failed',
+  'cancelled',
+] as const
+export const executionAttemptStatusValues = [
+  'pending',
+  'prepared',
+  'awaiting_user_signature',
+  'submitted',
+  'confirmed',
+  'failed',
+  'cancelled',
+] as const
 
 export const actionTypeValues = ['swap', 'lend', 'withdraw'] as const
 export const triggerOperatorValues = ['gt', 'gte', 'lt', 'lte'] as const

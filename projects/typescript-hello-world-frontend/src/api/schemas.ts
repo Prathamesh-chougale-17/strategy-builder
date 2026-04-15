@@ -3,6 +3,10 @@ import {
   ExecutionPreflightSchema,
   ExecutionProposalSchema,
   ExecutionQuoteSchema,
+  PreparedExecutionSchema,
+  PrepareExecutionRequestSchema,
+  SubmitExecutionResultRequestSchema,
+  CancelExecutionSignatureRequestSchema as SharedCancelExecutionSignatureRequestSchema,
   GuardrailsSchema,
   IsoDatetimeSchema,
   StrategyDefinitionSchema,
@@ -94,6 +98,10 @@ export const ExecutionProposalListQuerySchema = z.object({
 })
 
 export const ExecutionProposalPreflightSchema = ExecutionPreflightSchema
+export const PreparedExecutionDtoSchema = PreparedExecutionSchema
+export const PrepareExecutionProposalRequestSchema = PrepareExecutionRequestSchema
+export const SubmitExecutionProposalRequestSchema = SubmitExecutionResultRequestSchema
+export const CancelExecutionSignatureRequestSchema = SharedCancelExecutionSignatureRequestSchema
 
 export type ApiErrorDetail = z.infer<typeof ApiErrorDetailSchema>
 export type ApiErrorResponse = z.infer<typeof ApiErrorSchema>
@@ -104,6 +112,10 @@ export type UpdateStrategyRequest = z.infer<typeof UpdateStrategyRequestSchema>
 export type ExecutionProposalSummaryDto = z.infer<typeof ExecutionProposalSummaryDtoSchema>
 export type ExecutionProposalDetailDto = z.infer<typeof ExecutionProposalDetailDtoSchema>
 export type ExecutionProposalListQuery = z.infer<typeof ExecutionProposalListQuerySchema>
+export type PreparedExecutionDto = z.infer<typeof PreparedExecutionDtoSchema>
+export type PrepareExecutionProposalRequest = z.infer<typeof PrepareExecutionProposalRequestSchema>
+export type SubmitExecutionProposalRequest = z.infer<typeof SubmitExecutionProposalRequestSchema>
+export type CancelExecutionSignatureRequest = z.infer<typeof CancelExecutionSignatureRequestSchema>
 export type QuoteSnapshotDto = z.infer<typeof QuoteSnapshotDtoSchema>
 export type ExecutionProposalPreflight = z.infer<typeof ExecutionProposalPreflightSchema>
 export type StrategyVersionSummaryDto = z.infer<typeof StrategyVersionSummaryDtoSchema>

@@ -159,7 +159,7 @@ describe('strategy evaluation job', () => {
     expect(persistedInput).toBeDefined()
     expect(persistedInput?.branchTaken).toBe('ifTrue')
     expect(persistedInput?.idempotencyKey).toMatch(/^[a-f0-9]{64}$/)
-    expect(persistedInput?.status).toBe('pending_approval')
+    expect(persistedInput?.status).toBe('pending')
     expect(persistedInput?.intendedActions[0]).toMatchObject({
       protocolId: 'tinyman',
       type: 'swap',

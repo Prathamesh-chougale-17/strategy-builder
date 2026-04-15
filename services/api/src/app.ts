@@ -3,6 +3,7 @@ import type { ApiConfig } from '@strategy-builder/config'
 import type { AppLogger } from '@strategy-builder/logger'
 
 import type { DatabaseClient } from './plugins/database.js'
+import { createApiProtocolAdapterRegistry } from './adapters/protocol-registry.js'
 import { setupErrorHandler } from './plugins/error-handler.js'
 import { generateRequestId, setupRequestContext } from './plugins/request-context.js'
 import { createExecutionProposalRepository } from './repositories/execution-proposal-repository.js'
@@ -33,12 +34,17 @@ export async function buildApiApp(options: BuildApiAppOptions) {
   const walletOwnerRepository = createWalletOwnerRepository(options.database.prisma)
   const supportedConfigRepository = createSupportedConfigRepository(options.database.prisma)
   const executionProposalRepository = createExecutionProposalRepository(options.database.prisma)
+  const protocolRegistry = createApiProtocolAdapterRegistry()
   const strategyService = createStrategyService({
     strategyRepository,
     supportedConfigRepository,
     walletOwnerRepository,
   })
-  const executionProposalService = createExecutionProposalService(executionProposalRepository)
+  const executionProposalService = createExecutionProposalService({
+    config: options.config,
+    protocolRegistry,
+    repository: executionProposalRepository,
+  })
 
   app.addHook('onClose', async () => {
     await options.database.close()

@@ -1,4 +1,5 @@
 import { useWallet } from '@txnlab/use-wallet-react'
+import type { Algodv2, TransactionSigner } from 'algosdk'
 
 declare global {
   interface Window {
@@ -11,8 +12,10 @@ declare global {
 
 export interface AppWalletState {
   activeAddress?: string
+  algodClient?: Algodv2
   isConnected: boolean
   providerName?: string
+  transactionSigner?: TransactionSigner
 }
 
 export function useAppWallet(): AppWalletState {
@@ -30,7 +33,9 @@ export function useAppWallet(): AppWalletState {
 
   return {
     activeAddress: wallet.activeAddress ?? undefined,
+    algodClient: wallet.algodClient,
     isConnected: Boolean(wallet.activeAddress),
     providerName: wallet.wallets?.find((candidate) => candidate.isActive)?.metadata.name,
+    transactionSigner: wallet.transactionSigner,
   }
 }
