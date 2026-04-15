@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StrategyStatus {
+  draft
+  active
+  paused
+  archived
+}
+
+enum ExecutionProposalStatus {
+  pending_approval
+  approved
+  rejected
+  expired
+  cancelled
+}
+
+enum ExecutionAttemptStatus {
+  queued
+  submitted
+  succeeded
+  failed
+  cancelled
+}
+
+enum BranchTaken {
+  ifTrue
+  ifFalse
+}
+
+enum ProtocolCategory {
+  swap
+  lending
+}
+
+enum ActionType {
+  swap
+  lend
+  withdraw
+}
+
+model WalletOwner {
+  id            String     @id @default(cuid())
+  walletAddress String     @unique @db.VarChar(58)
+  displayName   String?    @db.VarChar(120)
+  strategies    Strategy[]
+  createdAt     DateTime   @default(now()) @db.Timestamptz(6)
+}
+
+model Strategy {
+  id                String           @id @default(cuid())
+  ownerId           String
+  owner             WalletOwner      @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  status            StrategyStatus   @default(active)
+  name              String           @db.VarChar(80)
+  description       String?          @db.VarChar(280)
+  sourceAssetId     String           @db.VarChar(32)
+  currentVersionId  String?          @unique
+  currentVersion    StrategyVersion? @relation("CurrentStrategyVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  versions          StrategyVersion[] @relation("StrategyVersions")
+  executionProposals ExecutionProposal[]
+  createdAt         DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime         @updatedAt @db.Timestamptz(6)
+  pausedAt          DateTime?        @db.Timestamptz(6)
+  archivedAt        DateTime?        @db.Timestamptz(6)
+
+  @@index([ownerId, status])
+}
+
+model StrategyVersion {
+  id                 String              @id @default(cuid())
+  strategyId         String
+  strategy           Strategy            @relation("StrategyVersions", fields: [strategyId], references: [id], onDelete: Cascade)
+  currentForStrategy Strategy?           @relation("CurrentStrategyVersion")
+  versionNumber      Int
+  dslVersion         String              @db.VarChar(16)
+  definitionJson     Json
+  canonicalJson      String              @db.Text
+  strategyHash       String              @db.VarChar(64)
+  createdAt          DateTime            @default(now()) @db.Timestamptz(6)
+  executionProposals ExecutionProposal[] @relation("ProposalStrategyVersion")
+
+  @@unique([strategyId, versionNumber])
+  @@index([strategyId, createdAt(sort: Desc)])
+}
+
+model ExecutionProposal {
+  id                String                  @id @default(cuid())
+  strategyId        String
+  strategy          Strategy                @relation(fields: [strategyId], references: [id], onDelete: Cascade)
+  strategyVersionId String
+  strategyVersion   StrategyVersion         @relation("ProposalStrategyVersion", fields: [strategyVersionId], references: [id], onDelete: Restrict)
+  strategyHash      String                  @db.VarChar(64)
+  branchTaken       BranchTaken
+  status            ExecutionProposalStatus @default(pending_approval)
+  proposedAt        DateTime                @default(now()) @db.Timestamptz(6)
+  expiresAt         DateTime                @db.Timestamptz(6)
+  reason            String                  @db.VarChar(500)
+  idempotencyKey    String                  @unique @db.VarChar(120)
+  triggerSnapshot   Json
+  actionJson        Json
+  guardrailsJson    Json
+  quoteSnapshot     QuoteSnapshot?
+  attempts          ExecutionAttempt[]
+  createdAt         DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime                @updatedAt @db.Timestamptz(6)
+
+  @@index([strategyId, proposedAt(sort: Desc)])
+  @@index([status, proposedAt(sort: Desc)])
+}
+
+model ExecutionAttempt {
+  id             String                 @id @default(cuid())
+  proposalId     String
+  proposal       ExecutionProposal      @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  status         ExecutionAttemptStatus @default(queued)
+  requestedAt    DateTime               @default(now()) @db.Timestamptz(6)
+  submittedAt    DateTime?              @db.Timestamptz(6)
+  completedAt    DateTime?              @db.Timestamptz(6)
+  transactionIds String[]               @default([])
+  errorCode      String?                @db.VarChar(80)
+  errorMessage   String?                @db.VarChar(500)
+  createdAt      DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime               @updatedAt @db.Timestamptz(6)
+
+  @@index([proposalId, requestedAt(sort: Desc)])
+}
+
+model QuoteSnapshot {
+  id            String            @id @default(cuid())
+  proposalId    String            @unique
+  proposal      ExecutionProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  protocolId    String            @db.VarChar(64)
+  sourceAssetId String            @db.VarChar(32)
+  targetAssetId String            @db.VarChar(32)
+  quotedAt      DateTime          @default(now()) @db.Timestamptz(6)
+  quotePayload  Json
+  createdAt     DateTime          @default(now()) @db.Timestamptz(6)
+}
+
+model SupportedProtocolConfig {
+  id                   String           @id @default(cuid())
+  protocolId           String           @unique @db.VarChar(64)
+  displayName          String           @db.VarChar(80)
+  category             ProtocolCategory
+  supportedActionTypes ActionType[]
+  isEnabled            Boolean          @default(true)
+  createdAt            DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime         @updatedAt @db.Timestamptz(6)
+}
+
+model SupportedAssetConfig {
+  id           String   @id @default(cuid())
+  assetId      String   @unique @db.VarChar(32)
+  symbol       String   @db.VarChar(20)
+  displayName  String   @db.VarChar(80)
+  chain        String   @db.VarChar(32)
+  kind         String   @db.VarChar(16)
+  decimals     Int
+  isStablecoin Boolean  @default(false)
+  isEnabled    Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(6)
+}

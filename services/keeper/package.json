@@ -1,0 +1,22 @@
+{
+  "name": "@strategy-builder/keeper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsx watch src/index.ts",
+    "lint": "eslint src/**/*.ts test/**/*.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@strategy-builder/config": "file:../../packages/config",
+    "@strategy-builder/logger": "file:../../packages/logger",
+    "pg": "^8.14.1"
+  },
+  "devDependencies": {
+    "@strategy-builder/test-helpers": "file:../../packages/test-helpers",
+    "@types/pg": "^8.11.11"
+  }
+}

@@ -1,0 +1,61 @@
+import Fastify from 'fastify'
+import type { ApiConfig } from '@strategy-builder/config'
+import type { AppLogger } from '@strategy-builder/logger'
+
+import type { DatabaseClient } from './plugins/database.js'
+import { setupErrorHandler } from './plugins/error-handler.js'
+import { generateRequestId, setupRequestContext } from './plugins/request-context.js'
+import { createExecutionProposalRepository } from './repositories/execution-proposal-repository.js'
+import { createStrategyRepository } from './repositories/strategy-repository.js'
+import { createSupportedConfigRepository } from './repositories/supported-config-repository.js'
+import { createWalletOwnerRepository } from './repositories/wallet-owner-repository.js'
+import { executionProposalRoutes } from './routes/execution-proposals.js'
+import { healthRoutes } from './routes/health.js'
+import { strategyRoutes } from './routes/strategies.js'
+import { createExecutionProposalService } from './services/execution-proposal-service.js'
+import { createStrategyService } from './services/strategy-service.js'
+
+export interface BuildApiAppOptions {
+  config: ApiConfig
+  database: DatabaseClient
+  logger: AppLogger
+}
+
+export async function buildApiApp(options: BuildApiAppOptions) {
+  const app = Fastify({
+    genReqId: (request) => generateRequestId(request.headers['x-request-id']),
+    loggerInstance: options.logger,
+    requestIdHeader: 'x-request-id',
+    requestIdLogLabel: 'requestId',
+    disableRequestLogging: options.config.NODE_ENV === 'test',
+  })
+  const strategyRepository = createStrategyRepository(options.database.prisma)
+  const walletOwnerRepository = createWalletOwnerRepository(options.database.prisma)
+  const supportedConfigRepository = createSupportedConfigRepository(options.database.prisma)
+  const executionProposalRepository = createExecutionProposalRepository(options.database.prisma)
+  const strategyService = createStrategyService({
+    strategyRepository,
+    supportedConfigRepository,
+    walletOwnerRepository,
+  })
+  const executionProposalService = createExecutionProposalService(executionProposalRepository)
+
+  app.addHook('onClose', async () => {
+    await options.database.close()
+  })
+
+  setupRequestContext(app)
+  setupErrorHandler(app)
+  await app.register(healthRoutes, {
+    database: options.database,
+    serviceName: 'api',
+  })
+  await app.register(strategyRoutes, {
+    service: strategyService,
+  })
+  await app.register(executionProposalRoutes, {
+    service: executionProposalService,
+  })
+
+  return app
+}

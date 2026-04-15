@@ -1,0 +1,37 @@
+{
+  "name": "@strategy-builder/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run prisma:generate && tsc -p tsconfig.json --noEmit",
+    "dev": "npm run prisma:generate && tsx watch src/server.ts",
+    "lint": "eslint src/**/*.ts test/**/*.ts",
+    "prisma:generate": "prisma generate --config prisma.config.ts",
+    "prisma:migrate:deploy": "prisma migrate deploy --config prisma.config.ts",
+    "prisma:migrate:dev": "prisma migrate dev --config prisma.config.ts",
+    "prisma:seed": "prisma db seed --config prisma.config.ts",
+    "test": "npm run prisma:generate && vitest run test/database.test.ts test/health.test.ts",
+    "test:integration": "npm run prisma:generate && vitest run test/integration --maxWorkers=1",
+    "typecheck": "npm run prisma:generate && tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@strategy-builder/config": "file:../../packages/config",
+    "@strategy-builder/shared-domain": "file:../../packages/shared-domain",
+    "@strategy-builder/strategy-dsl": "file:../../packages/strategy-dsl",
+    "@strategy-builder/logger": "file:../../packages/logger",
+    "@prisma/adapter-pg": "^7.0.0",
+    "@prisma/client": "^7.0.0",
+    "dotenv": "^17.2.3",
+    "fastify": "^5.2.1",
+    "pg": "^8.14.1"
+  },
+  "devDependencies": {
+    "@strategy-builder/test-helpers": "file:../../packages/test-helpers",
+    "@types/pg": "^8.11.11",
+    "prisma": "^7.0.0"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  }
+}

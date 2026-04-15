@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "name": "USDC yield floor",
+  "description": "Withdraw USDC if the supply APY falls below the floor, otherwise keep lending the same source asset.",
+  "sourceAssetId": "usdc",
+  "trigger": {
+    "kind": "metric_threshold",
+    "metricId": "supply_apy",
+    "operator": "lt",
+    "threshold": "0.05"
+  },
+  "branches": {
+    "ifTrue": {
+      "type": "withdraw",
+      "protocolId": "folks-finance",
+      "targetAssetId": "usdc"
+    },
+    "ifFalse": {
+      "type": "lend",
+      "protocolId": "folks-finance",
+      "targetAssetId": "usdc"
+    }
+  },
+  "guardrails": {
+    "maxSlippageBps": 50,
+    "cooldownSeconds": 1800,
+    "minBalance": "25",
+    "maxPositionSize": "5000"
+  }
+}

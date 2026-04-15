@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "name": "ALGO price hedge",
+  "description": "Swap to USDC when ALGO price breaks below the configured floor, otherwise lend idle ALGO.",
+  "sourceAssetId": "algo",
+  "trigger": {
+    "kind": "metric_threshold",
+    "metricId": "price",
+    "operator": "lt",
+    "threshold": "0.18"
+  },
+  "branches": {
+    "ifTrue": {
+      "type": "swap",
+      "protocolId": "tinyman",
+      "targetAssetId": "usdc"
+    },
+    "ifFalse": {
+      "type": "lend",
+      "protocolId": "folks-finance",
+      "targetAssetId": "algo"
+    }
+  },
+  "guardrails": {
+    "maxSlippageBps": 100,
+    "cooldownSeconds": 3600,
+    "minBalance": "10",
+    "maxPositionSize": "1000"
+  }
+}

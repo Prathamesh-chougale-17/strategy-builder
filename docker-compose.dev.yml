@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: strategy-builder-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: strategy_builder
+      POSTGRES_USER: strategy_builder
+      POSTGRES_PASSWORD: strategy_builder
+    ports:
+      - '5433:5432'
+    volumes:
+      - strategy-builder-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U strategy_builder -d strategy_builder']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+volumes:
+  strategy-builder-postgres-data:

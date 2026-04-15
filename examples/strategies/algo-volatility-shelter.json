@@ -1,0 +1,30 @@
+{
+  "version": "1.0.0",
+  "name": "ALGO volatility shelter",
+  "description": "Withdraw to wallet during high volatility and keep lending when market conditions are calm.",
+  "sourceAssetId": "algo",
+  "trigger": {
+    "kind": "metric_threshold",
+    "metricId": "volatility_24h",
+    "operator": "gt",
+    "threshold": "0.12"
+  },
+  "branches": {
+    "ifTrue": {
+      "type": "withdraw",
+      "protocolId": "folks-finance",
+      "targetAssetId": "algo"
+    },
+    "ifFalse": {
+      "type": "lend",
+      "protocolId": "folks-finance",
+      "targetAssetId": "algo"
+    }
+  },
+  "guardrails": {
+    "maxSlippageBps": 75,
+    "cooldownSeconds": 7200,
+    "minBalance": "5",
+    "maxPositionSize": "750"
+  }
+}
