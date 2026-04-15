@@ -15,7 +15,7 @@
     "forceConsistentCasingInFileNames": true /* Disallow inconsistently-cased references to the same file. */,
     "allowJs": false,
     "allowSyntheticDefaultImports": true,
-    "moduleResolution": "Node",
+    "moduleResolution": "Bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
@@ -25,7 +25,6 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
-    "vite.config.js",
     "src/utils/",
     "src/utils/",
     "src/main.tsx",

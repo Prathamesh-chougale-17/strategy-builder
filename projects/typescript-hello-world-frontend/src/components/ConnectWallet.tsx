@@ -12,24 +12,39 @@ const ConnectWallet = ({ openModal, closeModal }: ConnectWalletInterface) => {
   const isKmd = (wallet: Wallet) => wallet.id === WalletId.KMD
 
   return (
-    <dialog id="connect_wallet_modal" className={`modal ${openModal ? 'modal-open' : ''}`} style={{ display: openModal ? 'block' : 'none' }}>
-      <form method="dialog" className="modal-box">
-        <h3 className="font-bold text-2xl">Select wallet provider</h3>
+    <dialog
+      aria-label="Wallet connection"
+      className={`modal ${openModal ? 'modal-open' : ''}`}
+      id="connect_wallet_modal"
+      open={openModal}
+      style={{ display: openModal ? 'grid' : 'none' }}
+    >
+      <div className="modal-box">
+        <div className="modal-header">
+          <div>
+            <p className="eyebrow">Wallet connection</p>
+            <h3>Select wallet provider</h3>
+          </div>
+          <button className="ghost-button" onClick={closeModal} type="button">
+            Close
+          </button>
+        </div>
 
-        <div className="grid m-2 pt-5">
+        <div className="wallet-provider-list">
           {activeAddress && (
             <>
               <Account />
-              <div className="divider" />
+              <div className="section-divider" />
             </>
           )}
 
           {!activeAddress &&
             wallets?.map((wallet) => (
               <button
+                className="wallet-provider-card"
                 data-test-id={`${wallet.id}-connect`}
-                className="btn border-teal-800 border-1  m-2"
                 key={`provider-${wallet.id}`}
+                type="button"
                 onClick={() => {
                   return wallet.connect()
                 }}
@@ -46,10 +61,11 @@ const ConnectWallet = ({ openModal, closeModal }: ConnectWalletInterface) => {
             ))}
         </div>
 
-        <div className="modal-action grid">
+        <div className="modal-actions">
           <button
+            className="secondary-button"
             data-test-id="close-wallet-modal"
-            className="btn"
+            type="button"
             onClick={() => {
               closeModal()
             }}
@@ -58,8 +74,9 @@ const ConnectWallet = ({ openModal, closeModal }: ConnectWalletInterface) => {
           </button>
           {activeAddress && (
             <button
-              className="btn btn-warning"
+              className="danger-button"
               data-test-id="logout"
+              type="button"
               onClick={async () => {
                 if (wallets) {
                   const activeWallet = wallets.find((w) => w.isActive)
@@ -79,7 +96,7 @@ const ConnectWallet = ({ openModal, closeModal }: ConnectWalletInterface) => {
             </button>
           )}
         </div>
-      </form>
+      </div>
     </dialog>
   )
 }

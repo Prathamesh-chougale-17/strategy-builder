@@ -2,6 +2,9 @@
 
 interface ImportMetaEnv {
   readonly VITE_ENVIRONMENT: string
+  readonly VITE_API_BASE_URL: string
+  readonly VITE_API_PROXY_TARGET: string
+  readonly VITE_ENABLE_E2E_WALLET: string
 
   readonly VITE_ALGOD_TOKEN: string
   readonly VITE_ALGOD_SERVER: string

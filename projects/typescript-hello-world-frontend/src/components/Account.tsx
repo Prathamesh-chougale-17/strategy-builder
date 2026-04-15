@@ -12,12 +12,18 @@ const Account = () => {
   }, [algoConfig.network])
 
   return (
-    <div>
-      <a className="text-xl" target="_blank" href={`https://lora.algokit.io/${networkName}/account/${activeAddress}/`}>
-        Address: {ellipseAddress(activeAddress)}
+    <section className="account-card">
+      <p className="eyebrow">Connected account</p>
+      <a
+        className="account-link"
+        href={`https://lora.algokit.io/${networkName}/account/${activeAddress}/`}
+        rel="noreferrer"
+        target="_blank"
+      >
+        {ellipseAddress(activeAddress)}
       </a>
-      <div className="text-xl">Network: {networkName}</div>
-    </div>
+      <p className="account-network">Network: {networkName}</p>
+    </section>
   )
 }
 

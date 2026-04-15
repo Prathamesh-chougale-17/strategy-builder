@@ -1,6 +1,12 @@
-import { SupportedWallet, WalletId, WalletManager, WalletProvider } from '@txnlab/use-wallet-react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { SnackbarProvider } from 'notistack'
-import Home from './Home'
+import { useMemo, useState } from 'react'
+import { RouterProvider } from 'react-router-dom'
+import { SupportedWallet, WalletId, WalletManager, WalletProvider } from '@txnlab/use-wallet-react'
+
+import { createAppQueryClient } from './app/queryClient'
+import { createAppRouter } from './app/router'
 import { getAlgodConfigFromViteEnvironment, getKmdConfigFromViteEnvironment } from './utils/network/getAlgoClientConfigs'
 import './styles/App.css'
 
@@ -29,28 +35,37 @@ if (import.meta.env.VITE_ALGOD_NETWORK === 'localnet') {
 
 export default function App() {
   const algodConfig = getAlgodConfigFromViteEnvironment()
+  const [queryClient] = useState(createAppQueryClient)
+  const router = useMemo(() => createAppRouter(), [])
 
-  const walletManager = new WalletManager({
-    wallets: supportedWallets,
-    defaultNetwork: algodConfig.network,
-    networks: {
-      [algodConfig.network]: {
-        algod: {
-          baseServer: algodConfig.server,
-          port: algodConfig.port,
-          token: String(algodConfig.token),
+  const walletManager = useMemo(
+    () =>
+      new WalletManager({
+        wallets: supportedWallets,
+        defaultNetwork: algodConfig.network,
+        networks: {
+          [algodConfig.network]: {
+            algod: {
+              baseServer: algodConfig.server,
+              port: algodConfig.port,
+              token: String(algodConfig.token),
+            },
+          },
         },
-      },
-    },
-    options: {
-      resetNetwork: true,
-    },
-  })
+        options: {
+          resetNetwork: true,
+        },
+      }),
+    [algodConfig.network, algodConfig.port, algodConfig.server, algodConfig.token],
+  )
 
   return (
     <SnackbarProvider maxSnack={3}>
       <WalletProvider manager={walletManager}>
-        <Home />
+        <QueryClientProvider client={queryClient}>
+          <RouterProvider router={router} />
+          <ReactQueryDevtools initialIsOpen={false} />
+        </QueryClientProvider>
       </WalletProvider>
     </SnackbarProvider>
   )
