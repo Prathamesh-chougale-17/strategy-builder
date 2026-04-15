@@ -34,6 +34,7 @@ export interface ActiveStrategyRecord {
   id: string
   latestProposalAt?: string
   strategyHash: string
+  walletAddress?: string
 }
 
 export interface BranchDecision {

@@ -1,0 +1,8 @@
+{
+  "quotedAt": "2026-04-15T02:01:30.000Z",
+  "amountIn": "25",
+  "amountOut": "25",
+  "payload": {
+    "operation": "lend"
+  }
+}

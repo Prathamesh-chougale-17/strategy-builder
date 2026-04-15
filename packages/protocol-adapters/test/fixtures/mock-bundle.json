@@ -1,0 +1,63 @@
+{
+  "loadedAt": "2026-04-15T02:00:00.000Z",
+  "metrics": [
+    {
+      "metricId": "price",
+      "value": "0.16",
+      "observedAt": "2026-04-15T01:59:30.000Z",
+      "source": "mock-fixture"
+    },
+    {
+      "metricId": "volatility_24h",
+      "value": "0.08",
+      "observedAt": "2026-04-15T01:59:30.000Z",
+      "source": "mock-fixture"
+    },
+    {
+      "metricId": "supply_apy",
+      "value": "0.06",
+      "observedAt": "2026-04-15T01:59:30.000Z",
+      "source": "mock-fixture"
+    }
+  ],
+  "assets": [
+    {
+      "assetId": "algo",
+      "availableBalance": "250",
+      "positionSize": "250",
+      "observedAt": "2026-04-15T01:59:30.000Z"
+    },
+    {
+      "assetId": "usdc",
+      "availableBalance": "500",
+      "positionSize": "500",
+      "observedAt": "2026-04-15T01:59:30.000Z"
+    }
+  ],
+  "protocols": [
+    {
+      "protocolId": "tinyman",
+      "status": "ready",
+      "checkedAt": "2026-04-15T01:59:30.000Z"
+    },
+    {
+      "protocolId": "folks-finance",
+      "status": "ready",
+      "checkedAt": "2026-04-15T01:59:30.000Z"
+    }
+  ],
+  "quotes": [
+    {
+      "protocolId": "tinyman",
+      "sourceAssetId": "algo",
+      "targetAssetId": "usdc",
+      "quotedAt": "2026-04-15T01:59:30.000Z",
+      "amountIn": "25",
+      "amountOut": "39.6",
+      "priceImpactBps": 14,
+      "payload": {
+        "route": "mock-direct"
+      }
+    }
+  ]
+}

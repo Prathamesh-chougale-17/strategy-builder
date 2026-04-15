@@ -87,10 +87,8 @@ export function createStrategyEvaluationJob(options: StrategyEvaluationJobOption
         }
       }
 
-      const [activeStrategies, inputBundle] = await Promise.all([
-        options.strategyLoader.listActiveStrategies(),
-        options.inputProvider.loadInputs(),
-      ])
+      const activeStrategies = await options.strategyLoader.listActiveStrategies()
+      const inputBundle = await options.inputProvider.loadInputs(activeStrategies)
       const inputs = createStrategyInputLookup(inputBundle)
       const summary: StrategyEvaluationRunSummary = {
         activeStrategies: activeStrategies.length,

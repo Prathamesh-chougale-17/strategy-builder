@@ -43,6 +43,8 @@ describe('config package', () => {
     expect(config.KEEPER_POLL_INTERVAL_MS).toBe(30000)
     expect(config.KEEPER_HEARTBEAT_LOG_EVERY).toBe(10)
     expect(config.KEEPER_DRY_RUN).toBe(true)
+    expect(config.KEEPER_ADAPTER_MODE).toBe('mock')
+    expect(config.KEEPER_PROTOCOL_NETWORK).toBe('localnet')
     expect(config.KEEPER_PROPOSAL_TTL_SECONDS).toBe(3600)
     expect(config.KEEPER_MAX_METRIC_AGE_SECONDS).toBe(300)
     expect(config.KEEPER_MAX_QUOTE_AGE_SECONDS).toBe(120)

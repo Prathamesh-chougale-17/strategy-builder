@@ -1,5 +1,6 @@
 export * from './catalog.js'
 export * from './execution.js'
 export * from './primitives.js'
+export * from './protocol.js'
 export * from './strategy.js'
 export * from './wallet-owner.js'

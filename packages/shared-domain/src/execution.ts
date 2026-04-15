@@ -105,3 +105,6 @@ export type BranchTaken = z.infer<typeof BranchTakenSchema>
 export type GuardrailCheck = z.infer<typeof GuardrailCheckSchema>
 export type ExecutionPreflight = z.infer<typeof ExecutionPreflightSchema>
 export type TriggerSnapshot = z.infer<typeof TriggerSnapshotSchema>
+export type AssetStateSnapshot = z.infer<typeof AssetStateSnapshotSchema>
+export type ProtocolStateSnapshot = z.infer<typeof ProtocolStateSnapshotSchema>
+export type ExecutionQuote = z.infer<typeof ExecutionQuoteSchema>

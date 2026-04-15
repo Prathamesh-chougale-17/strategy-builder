@@ -18,6 +18,7 @@ export function createStrategyLoaderRepository(prisma: KeeperPrismaClient): Stra
           },
         },
         include: {
+          owner: true,
           currentVersion: true,
           executionProposals: {
             take: 1,
@@ -44,6 +45,7 @@ export function createStrategyLoaderRepository(prisma: KeeperPrismaClient): Stra
           currentVersionNumber: currentVersion.versionNumber,
           definition: StrategyDefinitionSchema.parse(currentVersion.definitionJson),
           strategyHash: currentVersion.strategyHash,
+          walletAddress: row.owner.walletAddress,
           ...(row.executionProposals[0] ? { latestProposalAt: row.executionProposals[0].proposedAt.toISOString() } : {}),
         }
       })

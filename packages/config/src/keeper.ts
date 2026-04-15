@@ -27,6 +27,8 @@ export const keeperEnvSchema = databaseEnvSchema.extend({
   KEEPER_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(30000),
   KEEPER_HEARTBEAT_LOG_EVERY: z.coerce.number().int().positive().default(10),
   KEEPER_DRY_RUN: booleanFromStringSchema.default(true),
+  KEEPER_ADAPTER_MODE: z.enum(['mock', 'real']).default('mock'),
+  KEEPER_PROTOCOL_NETWORK: z.enum(['localnet', 'testnet', 'mainnet']).default('localnet'),
   KEEPER_PROPOSAL_TTL_SECONDS: z.coerce.number().int().positive().default(3600),
   KEEPER_MAX_METRIC_AGE_SECONDS: z.coerce.number().int().positive().default(300),
   KEEPER_MAX_QUOTE_AGE_SECONDS: z.coerce.number().int().positive().default(120),

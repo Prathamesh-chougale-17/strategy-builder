@@ -1,0 +1,9 @@
+{
+  "quotedAt": "2026-04-15T02:01:00.000Z",
+  "amountIn": "25",
+  "amountOut": "39.75",
+  "priceImpactBps": 22,
+  "payload": {
+    "route": "direct"
+  }
+}

@@ -5,7 +5,8 @@ import { createServiceLogger } from '@strategy-builder/logger'
 
 import type { KeeperDatabaseClient } from './adapters/database.js'
 import { createKeeperDatabaseClient } from './adapters/database.js'
-import { createFileInputProvider } from './adapters/file-input-provider.js'
+import { createProtocolInputProvider } from './adapters/protocol-input-provider.js'
+import { createKeeperProtocolAdapterRegistry } from './adapters/protocol-registry.js'
 import { registerGracefulShutdown } from './graceful-shutdown.js'
 import { createStrategyEvaluationJob } from './jobs/strategy-evaluation-job.js'
 import { createPollingWorker } from './jobs/polling-worker.js'
@@ -27,9 +28,15 @@ async function start(): Promise<void> {
     database = createKeeperDatabaseClient(config.DATABASE_URL, logger)
     const strategyLoader = createStrategyLoaderRepository(database.prisma)
     const proposalRepository = createKeeperExecutionProposalRepository(database.prisma)
-    const inputProvider = createFileInputProvider({
+    const adapterRegistry = createKeeperProtocolAdapterRegistry({
+      adapterMode: config.KEEPER_ADAPTER_MODE,
       fixturePath: config.KEEPER_INPUT_FIXTURES_PATH,
       logger,
+      network: config.KEEPER_PROTOCOL_NETWORK,
+    })
+    const inputProvider = createProtocolInputProvider({
+      logger,
+      registry: adapterRegistry,
     })
     const job = createStrategyEvaluationJob({
       database,
@@ -63,11 +70,13 @@ async function start(): Promise<void> {
     logger.info(
       {
         dryRun: config.KEEPER_DRY_RUN,
+        adapterMode: config.KEEPER_ADAPTER_MODE,
         fixturePath: config.KEEPER_INPUT_FIXTURES_PATH,
         maxMetricAgeSeconds: config.KEEPER_MAX_METRIC_AGE_SECONDS,
         maxQuoteAgeSeconds: config.KEEPER_MAX_QUOTE_AGE_SECONDS,
         pollIntervalMs: config.KEEPER_POLL_INTERVAL_MS,
         proposalTtlSeconds: config.KEEPER_PROPOSAL_TTL_SECONDS,
+        protocolNetwork: config.KEEPER_PROTOCOL_NETWORK,
       },
       'Keeper service started',
     )

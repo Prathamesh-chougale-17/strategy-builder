@@ -14,6 +14,7 @@
   "dependencies": {
     "@strategy-builder/config": "file:../../packages/config",
     "@strategy-builder/logger": "file:../../packages/logger",
+    "@strategy-builder/protocol-adapters": "file:../../packages/protocol-adapters",
     "@strategy-builder/shared-domain": "file:../../packages/shared-domain",
     "@strategy-builder/strategy-dsl": "file:../../packages/strategy-dsl",
     "@prisma/adapter-pg": "^7.0.0",
