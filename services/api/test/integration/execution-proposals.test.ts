@@ -82,7 +82,15 @@ describe('execution proposal persistence and routes', () => {
     expect(detailBody.quoteSnapshot).toBeDefined()
     expect(detailBody.quoteSnapshot?.protocolId).toBe('tinyman')
     expect(detailBody.attempts).toHaveLength(2)
-    expect(detailBody.action.type).toBe('swap')
+    expect(detailBody.intendedActions[0]?.type).toBe('swap')
+    expect(detailBody.preflight.checks).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'cooldown',
+          status: 'pass',
+        }),
+      ]),
+    )
   })
 
   it('returns a typed 404 for unknown execution proposals', async () => {

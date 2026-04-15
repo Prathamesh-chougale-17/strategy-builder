@@ -1,3 +1,5 @@
+import 'dotenv/config'
+
 import { loadApiConfig } from '@strategy-builder/config'
 import { createServiceLogger } from '@strategy-builder/logger'
 

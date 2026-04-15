@@ -1,14 +1,17 @@
-import { ExecutionAttemptSchema, ExecutionProposalSchema, GuardrailsSchema, IsoDatetimeSchema, TriggerMetricIdSchema, TriggerOperatorSchema } from '@strategy-builder/shared-domain'
+import {
+  ExecutionAttemptSchema,
+  ExecutionPreflightSchema,
+  ExecutionProposalSchema,
+  ExecutionQuoteSchema,
+  GuardrailsSchema,
+  TriggerSnapshotSchema,
+} from '@strategy-builder/shared-domain'
 import { z } from 'zod'
 
 import type { ExecutionProposalDetailRecord, ExecutionProposalSummaryRecord } from '../repositories/execution-proposal-repository.js'
 
-export const QuoteSnapshotDtoSchema = z.object({
+export const QuoteSnapshotDtoSchema = ExecutionQuoteSchema.extend({
   id: z.string().trim().min(1).max(120),
-  protocolId: z.string().trim().min(1).max(64),
-  sourceAssetId: z.string().trim().min(1).max(32),
-  targetAssetId: z.string().trim().min(1).max(32),
-  quotedAt: IsoDatetimeSchema,
   payload: z.unknown(),
 })
 
@@ -25,13 +28,6 @@ export const ExecutionProposalDetailDtoSchema = ExecutionProposalSummaryDtoSchem
 export type ExecutionProposalSummaryDto = z.infer<typeof ExecutionProposalSummaryDtoSchema>
 export type ExecutionProposalDetailDto = z.infer<typeof ExecutionProposalDetailDtoSchema>
 
-const TriggerSnapshotSchema = z.object({
-  metricId: TriggerMetricIdSchema,
-  operator: TriggerOperatorSchema,
-  threshold: z.string().trim().min(1),
-  observedValue: z.string().trim().min(1),
-})
-
 function mapExecutionProposalBase(record: ExecutionProposalSummaryRecord | ExecutionProposalDetailRecord) {
   return {
     id: record.id,
@@ -46,8 +42,9 @@ function mapExecutionProposalBase(record: ExecutionProposalSummaryRecord | Execu
     reason: record.reason,
     idempotencyKey: record.idempotencyKey,
     triggerSnapshot: TriggerSnapshotSchema.parse(record.triggerSnapshot),
-    action: ExecutionProposalSchema.shape.action.parse(record.actionJson),
+    intendedActions: z.array(ExecutionProposalSchema.shape.intendedActions.element).parse(record.actionJson),
     guardrails: GuardrailsSchema.parse(record.guardrailsJson),
+    preflight: ExecutionPreflightSchema.parse(record.preflightJson),
   }
 }
 
@@ -62,7 +59,7 @@ export function mapExecutionProposalDetail(record: ExecutionProposalDetailRecord
   return ExecutionProposalDetailDtoSchema.parse({
     ...mapExecutionProposalBase(record),
     attemptCount: record.attempts.length,
-    attempts: record.attempts.map((attempt) =>
+    attempts: record.attempts.map((attempt: ExecutionProposalDetailRecord['attempts'][number]) =>
       ExecutionAttemptSchema.parse({
         id: attempt.id,
         proposalId: attempt.proposalId,

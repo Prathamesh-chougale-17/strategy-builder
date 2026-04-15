@@ -50,7 +50,7 @@ describe('strategy repository', () => {
       orderBy: { versionNumber: 'asc' },
     })
 
-    expect(versions.map((version) => version.versionNumber)).toEqual([1, 2])
+    expect(versions.map((version: (typeof versions)[number]) => version.versionNumber)).toEqual([1, 2])
     expect(versions[0]?.canonicalJson).toBe(createInput.canonicalJson)
     expect(versions[1]?.canonicalJson).toBe(updateInput.canonicalJson)
   })

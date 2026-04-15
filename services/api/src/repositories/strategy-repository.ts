@@ -70,7 +70,7 @@ export function createStrategyRepository(prisma: ApiPrismaClient) {
     },
 
     async create(input: CreateStrategyInput): Promise<StrategyDetailRecord> {
-      return prisma.$transaction(async (tx) => {
+      return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
         const strategy = await tx.strategy.create({
           data: {
             ownerId: input.ownerId,
@@ -103,7 +103,7 @@ export function createStrategyRepository(prisma: ApiPrismaClient) {
     },
 
     async replaceDefinition(id: string, input: UpdateStrategyDefinitionInput): Promise<StrategyDetailRecord | null> {
-      return prisma.$transaction(async (tx) => {
+      return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
         const existing = await tx.strategy.findUnique({
           where: { id },
           ...strategyDetailArgs,

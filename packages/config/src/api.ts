@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { databaseEnvSchema } from './database.js'
+import { databaseEnvSchema, withDatabaseEnvDefaults } from './database.js'
 import { parseEnv } from './base.js'
 
 export const apiEnvSchema = databaseEnvSchema.extend({
@@ -11,5 +11,5 @@ export const apiEnvSchema = databaseEnvSchema.extend({
 export type ApiConfig = z.infer<typeof apiEnvSchema>
 
 export function loadApiConfig(rawEnv: Record<string, string | undefined>): ApiConfig {
-  return parseEnv('api', apiEnvSchema, rawEnv)
+  return parseEnv('api', apiEnvSchema, withDatabaseEnvDefaults(rawEnv))
 }

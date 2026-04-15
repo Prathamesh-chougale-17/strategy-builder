@@ -22,11 +22,30 @@ describe('config package', () => {
     expect(config.NODE_ENV).toBe('test')
   })
 
+  it('builds a local database URL when env is omitted', () => {
+    const config = loadApiConfig({})
+
+    expect(config.API_HOST).toBe('0.0.0.0')
+    expect(config.API_PORT).toBe(3100)
+    expect(config.POSTGRES_HOST).toBe('127.0.0.1')
+    expect(config.POSTGRES_PORT).toBe(5433)
+    expect(config.POSTGRES_DB).toBe('strategy_builder')
+    expect(config.POSTGRES_USER).toBe('strategy_builder')
+    expect(config.POSTGRES_PASSWORD).toBe('strategy_builder')
+    expect(config.DATABASE_URL).toBe(
+      'postgresql://strategy_builder:strategy_builder@127.0.0.1:5433/strategy_builder',
+    )
+  })
+
   it('loads keeper config with defaults', () => {
     const config = loadKeeperConfig(sharedEnv)
 
     expect(config.KEEPER_POLL_INTERVAL_MS).toBe(30000)
     expect(config.KEEPER_HEARTBEAT_LOG_EVERY).toBe(10)
+    expect(config.KEEPER_DRY_RUN).toBe(true)
+    expect(config.KEEPER_PROPOSAL_TTL_SECONDS).toBe(3600)
+    expect(config.KEEPER_MAX_METRIC_AGE_SECONDS).toBe(300)
+    expect(config.KEEPER_MAX_QUOTE_AGE_SECONDS).toBe(120)
   })
 
   it('throws structured errors for invalid env', () => {

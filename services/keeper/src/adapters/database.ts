@@ -1,5 +1,6 @@
-import { Pool } from 'pg'
 import type { AppLogger } from '@strategy-builder/logger'
+
+import { createKeeperPrismaClient, type KeeperPrismaClient } from '../lib/prisma.js'
 
 export interface DatabaseReadiness {
   status: 'up' | 'down'
@@ -8,42 +9,38 @@ export interface DatabaseReadiness {
   error?: string
 }
 
-export interface DatabaseProbe {
+export interface KeeperDatabaseClient {
+  prisma: KeeperPrismaClient
   checkReadiness(): Promise<DatabaseReadiness>
   close(): Promise<void>
 }
 
-interface PoolLike {
-  query(sql: string): Promise<unknown>
-  end(): Promise<void>
+interface PrismaClientLike {
+  $disconnect(): Promise<void>
+  $queryRawUnsafe(query: string): Promise<unknown>
 }
 
-interface CreateKeeperDatabaseProbeDependencies {
-  createPool?: (connectionString: string) => PoolLike
+interface CreateKeeperDatabaseClientDependencies {
+  createClient?: (connectionString: string) => PrismaClientLike
   now?: () => number
 }
 
-export function createKeeperDatabaseProbe(
+export function createKeeperDatabaseClient(
   connectionString: string,
   logger: AppLogger,
-  dependencies?: CreateKeeperDatabaseProbeDependencies,
-): DatabaseProbe {
-  const pool =
-    dependencies?.createPool?.(connectionString) ??
-    new Pool({
-      connectionString,
-      connectionTimeoutMillis: 5000,
-      idleTimeoutMillis: 30000,
-      max: 5,
-    })
+  dependencies?: CreateKeeperDatabaseClientDependencies,
+): KeeperDatabaseClient {
+  const prisma = (dependencies?.createClient?.(connectionString) ??
+    createKeeperPrismaClient(connectionString)) as KeeperPrismaClient & PrismaClientLike
   const now = dependencies?.now ?? Date.now
 
   return {
+    prisma,
     async checkReadiness(): Promise<DatabaseReadiness> {
       const startedAt = now()
 
       try {
-        await pool.query('select 1')
+        await prisma.$queryRawUnsafe('SELECT 1')
         const latencyMs = now() - startedAt
 
         return {
@@ -72,7 +69,7 @@ export function createKeeperDatabaseProbe(
       }
     },
     async close(): Promise<void> {
-      await pool.end()
+      await prisma.$disconnect()
     },
   }
 }

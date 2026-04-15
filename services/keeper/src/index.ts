@@ -1,16 +1,21 @@
+import 'dotenv/config'
+
 import { loadKeeperConfig } from '@strategy-builder/config'
 import { createServiceLogger } from '@strategy-builder/logger'
 
-import type { DatabaseProbe } from './adapters/database.js'
-import { createKeeperDatabaseProbe } from './adapters/database.js'
-import { createNoopStrategyEvaluator } from './evaluator/noop-evaluator.js'
+import type { KeeperDatabaseClient } from './adapters/database.js'
+import { createKeeperDatabaseClient } from './adapters/database.js'
+import { createFileInputProvider } from './adapters/file-input-provider.js'
 import { registerGracefulShutdown } from './graceful-shutdown.js'
-import { createHeartbeatJob } from './jobs/heartbeat.js'
+import { createStrategyEvaluationJob } from './jobs/strategy-evaluation-job.js'
+import { createPollingWorker } from './jobs/polling-worker.js'
+import { createKeeperExecutionProposalRepository } from './repositories/execution-proposal-repository.js'
+import { createStrategyLoaderRepository } from './repositories/strategy-loader.js'
 
 async function start(): Promise<void> {
-  let database: DatabaseProbe | undefined
+  let database: KeeperDatabaseClient | undefined
   let logger: ReturnType<typeof createServiceLogger> | undefined
-  let heartbeatJob: ReturnType<typeof createHeartbeatJob> | undefined
+  let worker: ReturnType<typeof createPollingWorker> | undefined
 
   try {
     const config = loadKeeperConfig(process.env)
@@ -19,32 +24,55 @@ async function start(): Promise<void> {
       level: config.LOG_LEVEL,
       environment: config.NODE_ENV,
     })
-    database = createKeeperDatabaseProbe(config.DATABASE_URL, logger)
-    const evaluator = createNoopStrategyEvaluator()
-    heartbeatJob = createHeartbeatJob({
-      database,
-      evaluator,
-      heartbeatLogEvery: config.KEEPER_HEARTBEAT_LOG_EVERY,
+    database = createKeeperDatabaseClient(config.DATABASE_URL, logger)
+    const strategyLoader = createStrategyLoaderRepository(database.prisma)
+    const proposalRepository = createKeeperExecutionProposalRepository(database.prisma)
+    const inputProvider = createFileInputProvider({
+      fixturePath: config.KEEPER_INPUT_FIXTURES_PATH,
       logger,
-      pollIntervalMs: config.KEEPER_POLL_INTERVAL_MS,
+    })
+    const job = createStrategyEvaluationJob({
+      database,
+      dryRun: config.KEEPER_DRY_RUN,
+      heartbeatLogEvery: config.KEEPER_HEARTBEAT_LOG_EVERY,
+      inputProvider,
+      logger,
+      maxMetricAgeSeconds: config.KEEPER_MAX_METRIC_AGE_SECONDS,
+      maxQuoteAgeSeconds: config.KEEPER_MAX_QUOTE_AGE_SECONDS,
+      proposalRepository,
+      proposalTtlSeconds: config.KEEPER_PROPOSAL_TTL_SECONDS,
+      strategyLoader,
+    })
+
+    worker = createPollingWorker({
+      intervalMs: config.KEEPER_POLL_INTERVAL_MS,
+      jobName: 'strategy-evaluation',
+      logger,
+      runOnce: async () => {
+        await job.runOnce()
+      },
     })
 
     registerGracefulShutdown(async (signal) => {
       logger?.info({ signal }, 'Shutting down keeper service')
-      await heartbeatJob?.stop()
+      await worker?.stop()
       await database?.close()
       logger?.info('Keeper service stopped')
     })
 
     logger.info(
       {
+        dryRun: config.KEEPER_DRY_RUN,
+        fixturePath: config.KEEPER_INPUT_FIXTURES_PATH,
+        maxMetricAgeSeconds: config.KEEPER_MAX_METRIC_AGE_SECONDS,
+        maxQuoteAgeSeconds: config.KEEPER_MAX_QUOTE_AGE_SECONDS,
         pollIntervalMs: config.KEEPER_POLL_INTERVAL_MS,
-        heartbeatLogEvery: config.KEEPER_HEARTBEAT_LOG_EVERY,
+        proposalTtlSeconds: config.KEEPER_PROPOSAL_TTL_SECONDS,
       },
       'Keeper service started',
     )
 
-    heartbeatJob.start()
+    worker.start()
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown startup error'
 
@@ -54,11 +82,12 @@ async function start(): Promise<void> {
       },
       'Keeper service failed to start',
     )
+
     if (!logger) {
       console.error('Keeper service failed to start', message)
     }
 
-    await heartbeatJob?.stop()
+    await worker?.stop()
     await database?.close()
     process.exitCode = 1
   }

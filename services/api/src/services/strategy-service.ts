@@ -76,9 +76,15 @@ async function ensureDefinitionRuntimeSupport(
     supportedConfigRepository.findProtocolsByIds(protocolIds),
   ])
 
-  const enabledAssets = new Map(assets.filter((asset) => asset.isEnabled).map((asset) => [asset.assetId, asset]))
-  const enabledProtocols = new Map(
-    protocols.filter((protocol) => protocol.isEnabled).map((protocol) => [protocol.protocolId, protocol]),
+  const enabledAssets = new Map<string, SupportedAssetConfig>(
+    assets
+      .filter((asset: SupportedAssetConfig) => asset.isEnabled)
+      .map((asset: SupportedAssetConfig) => [asset.assetId, asset]),
+  )
+  const enabledProtocols = new Map<string, SupportedProtocolConfig>(
+    protocols
+      .filter((protocol: SupportedProtocolConfig) => protocol.isEnabled)
+      .map((protocol: SupportedProtocolConfig) => [protocol.protocolId, protocol]),
   )
   const issues = buildRuntimeConfigIssues(definition, enabledAssets, enabledProtocols)
 

@@ -26,7 +26,7 @@ describe('API database migrations', () => {
       `,
     )
 
-    expect(tables.map((table) => table.table_name)).toEqual(
+    expect(tables.map((table: { table_name: string }) => table.table_name)).toEqual(
       expect.arrayContaining([
         'ExecutionAttempt',
         'ExecutionProposal',
@@ -43,7 +43,7 @@ describe('API database migrations', () => {
     const migrationRows = await prisma.$queryRawUnsafe<Array<{ migration_name: string }>>(
       'SELECT migration_name FROM "_prisma_migrations" ORDER BY finished_at DESC',
     )
-    expect(migrationRows.map((row) => row.migration_name)).toContain('20260415014827_init')
+    expect(migrationRows.map((row: { migration_name: string }) => row.migration_name)).toContain('20260415014827_init')
     },
     15_000,
   )

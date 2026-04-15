@@ -107,6 +107,7 @@ model ExecutionProposal {
   triggerSnapshot   Json
   actionJson        Json
   guardrailsJson    Json
+  preflightJson     Json
   quoteSnapshot     QuoteSnapshot?
   attempts          ExecutionAttempt[]
   createdAt         DateTime                @default(now()) @db.Timestamptz(6)

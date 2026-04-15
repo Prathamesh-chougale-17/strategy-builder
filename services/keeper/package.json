@@ -4,15 +4,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json --noEmit",
-    "dev": "tsx watch src/index.ts",
+    "build": "npm run prisma:generate && tsc -p tsconfig.json --noEmit",
+    "dev": "npm run prisma:generate && tsx watch src/index.ts",
     "lint": "eslint src/**/*.ts test/**/*.ts",
-    "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "prisma:generate": "npm run prisma:generate -w @strategy-builder/api",
+    "test": "npm run prisma:generate && vitest run",
+    "typecheck": "npm run prisma:generate && tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@strategy-builder/config": "file:../../packages/config",
     "@strategy-builder/logger": "file:../../packages/logger",
+    "@strategy-builder/shared-domain": "file:../../packages/shared-domain",
+    "@strategy-builder/strategy-dsl": "file:../../packages/strategy-dsl",
+    "@prisma/adapter-pg": "^7.0.0",
+    "@prisma/client": "^7.0.0",
+    "dotenv": "^17.2.3",
     "pg": "^8.14.1"
   },
   "devDependencies": {

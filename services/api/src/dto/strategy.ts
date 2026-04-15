@@ -89,7 +89,7 @@ export function mapStrategyDetail(record: StrategyDetailRecord): StrategyDetailD
   return StrategyDetailDtoSchema.parse({
     ...mapBaseStrategy(record),
     definition: StrategyDefinitionSchema.parse(currentVersion.definitionJson),
-    versions: record.versions.map((version) => ({
+    versions: record.versions.map((version: StrategyDetailRecord['versions'][number]) => ({
       id: version.id,
       versionNumber: version.versionNumber,
       dslVersion: version.dslVersion,

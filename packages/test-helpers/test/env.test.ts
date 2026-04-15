@@ -14,6 +14,6 @@ describe('test-helpers package', () => {
   })
 
   it('builds a predictable Postgres URL', () => {
-    expect(buildTestDatabaseUrl()).toBe('postgresql://strategy_builder:strategy_builder@127.0.0.1:5432/strategy_builder')
+    expect(buildTestDatabaseUrl()).toBe('postgresql://strategy_builder:strategy_builder@127.0.0.1:5433/strategy_builder')
   })
 })
