@@ -2,10 +2,14 @@ import { useSnackbar } from 'notistack'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+
 import { FrontendApiError } from '../../api/client'
 import { useCreateStrategy, useStrategy, useUpdateStrategy } from '../../api/hooks'
 import { ConnectionGate } from '../../components/ConnectionGate'
 import { JsonPreview } from '../../components/JsonPreview'
+import { LoadingState } from '../../components/LoadingState'
+import { PageHeader } from '../../components/PageHeader'
 import { useAppWallet } from '../../hooks/useAppWallet'
 import { StrategyBuilderForm } from './StrategyBuilderForm'
 import {
@@ -86,43 +90,39 @@ export function StrategyEditorPage({ mode }: StrategyEditorPageProps) {
 
   if (mode === 'edit' && strategyQuery.isLoading) {
     return (
-      <section className="page-section">
-        <div className="panel">
-          <p>Loading strategy definition...</p>
-        </div>
+      <section className="grid gap-4">
+        <LoadingState rows={4} />
       </section>
     )
   }
 
   if (mode === 'edit' && strategyQuery.isError) {
     return (
-      <section className="page-section">
-        <div className="panel">
-          <p>Unable to load this strategy for editing.</p>
-        </div>
+      <section className="grid gap-4">
+        <Alert variant="destructive">
+          <AlertTitle>Unable to load strategy</AlertTitle>
+          <AlertDescription>This strategy could not be loaded for editing.</AlertDescription>
+        </Alert>
       </section>
     )
   }
 
   return (
-    <section className="page-section">
-      <div className="page-header">
-        <p className="eyebrow">{mode === 'create' ? 'Create strategy' : 'Edit strategy'}</p>
-        <h1>{mode === 'create' ? 'Build a constrained automation rule' : 'Adjust the current live definition'}</h1>
-        <p className="page-copy">
-          The preview panel shows the exact DSL JSON that will be sent to the API. Unsupported protocol or asset
-          combinations are blocked before submission.
-        </p>
-      </div>
+    <section className="grid gap-6">
+      <PageHeader
+        description="The preview panel shows the exact DSL JSON sent to the API. Unsupported protocol or asset combinations are blocked before submission."
+        eyebrow={mode === 'create' ? 'Create strategy' : 'Edit strategy'}
+        title={mode === 'create' ? 'Build a constrained automation rule' : 'Adjust the current live definition'}
+      />
 
-      {!wallet.isConnected && (
+      {!wallet.isConnected ? (
         <ConnectionGate
           body="You can fill in the builder before connecting, but saving and review actions stay disabled until a wallet is attached."
           title="Wallet connection gates persistence"
         />
-      )}
+      ) : null}
 
-      <div className="editor-layout">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
         <StrategyBuilderForm
           draft={draft}
           errors={mergedErrors}
@@ -134,7 +134,9 @@ export function StrategyEditorPage({ mode }: StrategyEditorPageProps) {
           walletConnected={wallet.isConnected}
         />
 
-        <JsonPreview title="Canonical DSL JSON" value={compileResult.compiledJson} />
+        <div className="xl:sticky xl:top-6">
+          <JsonPreview title="Canonical DSL JSON" value={compileResult.compiledJson} />
+        </div>
       </div>
     </section>
   )

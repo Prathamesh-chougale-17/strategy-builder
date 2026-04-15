@@ -6,6 +6,7 @@ import type { DatabaseClient } from './plugins/database.js'
 import { createApiProtocolAdapterRegistry } from './adapters/protocol-registry.js'
 import { setupErrorHandler } from './plugins/error-handler.js'
 import { generateRequestId, setupRequestContext } from './plugins/request-context.js'
+import { setupSecurity } from './plugins/security.js'
 import { createExecutionProposalRepository } from './repositories/execution-proposal-repository.js'
 import { createStrategyRepository } from './repositories/strategy-repository.js'
 import { createSupportedConfigRepository } from './repositories/supported-config-repository.js'
@@ -24,6 +25,7 @@ export interface BuildApiAppOptions {
 
 export async function buildApiApp(options: BuildApiAppOptions) {
   const app = Fastify({
+    bodyLimit: options.config.API_BODY_LIMIT_BYTES,
     genReqId: (request) => generateRequestId(request.headers['x-request-id']),
     loggerInstance: options.logger,
     requestIdHeader: 'x-request-id',
@@ -52,14 +54,17 @@ export async function buildApiApp(options: BuildApiAppOptions) {
 
   setupRequestContext(app)
   setupErrorHandler(app)
+  await setupSecurity(app, options.config)
   await app.register(healthRoutes, {
     database: options.database,
     serviceName: 'api',
   })
   await app.register(strategyRoutes, {
+    config: options.config,
     service: strategyService,
   })
   await app.register(executionProposalRoutes, {
+    config: options.config,
     service: executionProposalService,
   })
 

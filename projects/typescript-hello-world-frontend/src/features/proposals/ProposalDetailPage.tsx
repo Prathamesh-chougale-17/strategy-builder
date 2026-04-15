@@ -1,5 +1,12 @@
+import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
+
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
 
 import {
   useCancelExecutionSignature,
@@ -9,8 +16,11 @@ import {
 } from '../../api/hooks'
 import type { PreparedExecutionDto } from '../../api/schemas'
 import { ConnectionGate } from '../../components/ConnectionGate'
+import { LoadingState } from '../../components/LoadingState'
+import { PageHeader } from '../../components/PageHeader'
+import { StatusBadge } from '../../components/StatusBadge'
 import { useAppWallet } from '../../hooks/useAppWallet'
-import { formatCheckLabel, formatDateTime, formatStatusLabel } from '../../lib/format'
+import { formatCheckLabel, formatDateTime } from '../../lib/format'
 import { executePreparedExecution } from './executePreparedExecution'
 
 function getErrorMessage(error: unknown): string {
@@ -28,28 +38,20 @@ export function ProposalDetailPage() {
   const [preparedExecution, setPreparedExecution] = useState<PreparedExecutionDto | null>(null)
 
   if (proposalQuery.isLoading) {
-    return (
-      <section className="page-section">
-        <div className="panel">
-          <p>Loading proposal details...</p>
-        </div>
-      </section>
-    )
+    return <LoadingState rows={4} />
   }
 
   if (proposalQuery.isError || !proposalQuery.data) {
     return (
-      <section className="page-section">
-        <div className="panel">
-          <p>Unable to load the selected proposal.</p>
-        </div>
-      </section>
+      <Alert variant="destructive">
+        <AlertTitle>Unable to load proposal</AlertTitle>
+        <AlertDescription>The selected proposal could not be loaded.</AlertDescription>
+      </Alert>
     )
   }
 
   const proposal = proposalQuery.data
-  const canApprove =
-    wallet.isConnected && ['pending', 'prepared', 'awaiting_user_signature'].includes(proposal.status)
+  const canApprove = wallet.isConnected && ['pending', 'prepared', 'awaiting_user_signature'].includes(proposal.status)
   const approvalIsBusy = prepareMutation.isPending || submitMutation.isPending || cancelMutation.isPending
 
   async function handlePrepareAndSign() {
@@ -95,210 +97,184 @@ export function ProposalDetailPage() {
   }
 
   return (
-    <section className="page-section">
-      <div className="page-header">
-        <p className="eyebrow">Proposal detail</p>
-        <h1>{proposal.reason}</h1>
-        <p className="page-copy">
-          Review the trigger snapshot, intended action, and preflight checks before any operator approval happens.
-        </p>
-      </div>
+    <section className="grid gap-6">
+      <PageHeader
+        description="Review the trigger snapshot, intended action, and preflight checks before any operator approval happens."
+        eyebrow="Proposal detail"
+        title={proposal.reason}
+      />
 
       {!wallet.isConnected ? (
         <ConnectionGate
-          body="Approval remains a manual operator step. Connect a wallet to enter review mode, even though final approval is not yet implemented."
+          body="Approval remains a manual operator step. Connect a wallet to enter review mode."
           title="Connect a wallet to review approval actions"
         />
       ) : null}
 
-      <div className="detail-grid">
-        <section className="panel">
-          <div className="detail-list">
-            <div>
-              <span className="detail-label">Status</span>
-              <strong className={`status-badge status-${proposal.status}`}>{formatStatusLabel(proposal.status)}</strong>
-            </div>
-            <div>
-              <span className="detail-label">Strategy</span>
-              <strong>{proposal.strategyId}</strong>
-            </div>
-            <div>
-              <span className="detail-label">Branch chosen</span>
-              <strong>{proposal.branchTaken}</strong>
-            </div>
-            <div>
-              <span className="detail-label">Proposed at</span>
-              <strong>{formatDateTime(proposal.proposedAt)}</strong>
-            </div>
-          </div>
-
-          <div className="detail-subsection">
-            <p className="eyebrow">Trigger snapshot</p>
-            <h3>
-              {proposal.triggerSnapshot.metricId} observed {proposal.triggerSnapshot.observedValue}
-            </h3>
-            <p>
-              Threshold {proposal.triggerSnapshot.operator} {proposal.triggerSnapshot.threshold} at{' '}
-              {formatDateTime(proposal.triggerSnapshot.observedAt)}
-            </p>
-          </div>
-
-          <div className="stack-list">
-            {proposal.intendedActions.map((action, index) => (
-              <article className="stack-card" key={`${action.protocolId}-${index}`}>
-                <div>
-                  <h4>{action.type}</h4>
-                  <p>
-                    {action.protocolId} · {action.targetAssetId}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-
-          <div className="panel-callout">
-            <p className="eyebrow">Approval flow</p>
-            <h3>Assisted execution only</h3>
-            <p>
-              The backend prepares the adapter intent, then your wallet signs the typed contract call. Nothing executes
-              autonomously.
-            </p>
-            <button
-              className="primary-button"
-              data-testid="approve-proposal-button"
-              disabled={!canApprove || approvalIsBusy}
-              onClick={() => {
-                void handleApprovalClick()
-              }}
-              type="button"
-            >
-              {approvalIsBusy ? 'Preparing execution...' : 'Prepare and sign with wallet'}
-            </button>
-            {!canApprove ? <p>Only pending or prepared proposals can be approved.</p> : null}
-            {approvalError ? (
-              <p className="form-error" data-testid="proposal-approval-error">
-                {approvalError}
-              </p>
-            ) : null}
-            {submitMutation.isSuccess ? (
-              <p className="success-copy" data-testid="proposal-approval-success">
-                Signed transaction result recorded.
-              </p>
-            ) : null}
-          </div>
-        </section>
-
-        <section className="stack-panel">
-          <section className="panel">
-            <div className="panel-header">
-              <div>
-                <p className="eyebrow">Preflight</p>
-                <h3>Guardrail checks</h3>
-              </div>
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(360px,0.85fr)]">
+        <Card>
+          <CardHeader>
+            <CardDescription>Execution proposal</CardDescription>
+            <CardTitle>Review before signing</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-6">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SummaryTile label="Status" value={<StatusBadge status={proposal.status} />} />
+              <SummaryTile label="Strategy" value={proposal.strategyId} />
+              <SummaryTile label="Branch chosen" value={proposal.branchTaken} />
+              <SummaryTile label="Proposed at" value={formatDateTime(proposal.proposedAt)} />
             </div>
 
-            <div className="stack-list">
-              {proposal.preflight.checks.map((check, index) => (
-                <article className="stack-card" key={`${check.code}-${index}`}>
-                  <div>
-                    <h4>{formatCheckLabel(check.code)}</h4>
-                    <p>{check.message}</p>
-                  </div>
-                  <div className="stack-meta">
-                    <span className={`status-badge status-${check.status}`}>{formatStatusLabel(check.status)}</span>
-                    <span>{check.actualValue ?? check.expectedValue ?? 'No numeric payload'}</span>
-                  </div>
-                </article>
+            <Card className="bg-muted/25">
+              <CardHeader>
+                <CardDescription>Trigger snapshot</CardDescription>
+                <CardTitle className="text-xl">
+                  {proposal.triggerSnapshot.metricId} observed {proposal.triggerSnapshot.observedValue}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  Threshold {proposal.triggerSnapshot.operator} {proposal.triggerSnapshot.threshold} at{' '}
+                  {formatDateTime(proposal.triggerSnapshot.observedAt)}
+                </p>
+              </CardContent>
+            </Card>
+
+            <div className="grid gap-3">
+              {proposal.intendedActions.map((action, index) => (
+                <Card className="bg-muted/25" key={`${action.protocolId}-${index}`}>
+                  <CardContent className="flex flex-col gap-2 pt-6 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="font-medium">{action.type}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {action.protocolId} · {action.targetAssetId}
+                      </p>
+                    </div>
+                    <Badge variant="outline">Adapter intent</Badge>
+                  </CardContent>
+                </Card>
               ))}
             </div>
-          </section>
 
-          <section className="panel">
-            <div className="panel-header">
-              <div>
-                <p className="eyebrow">Quote & state</p>
-                <h3>Snapshot detail</h3>
-              </div>
-            </div>
-            <div className="detail-list">
-              <div>
-                <span className="detail-label">Evaluated at</span>
-                <strong>{formatDateTime(proposal.preflight.evaluatedAt)}</strong>
-              </div>
-              <div>
-                <span className="detail-label">Protocol state</span>
-                <strong>{proposal.preflight.protocolState?.status ?? 'Unavailable'}</strong>
-              </div>
-              <div>
-                <span className="detail-label">Quote protocol</span>
-                <strong>{proposal.quoteSnapshot?.protocolId ?? proposal.preflight.quote?.protocolId ?? 'Unavailable'}</strong>
-              </div>
-              <div>
-                <span className="detail-label">Quote captured</span>
-                <strong>
-                  {formatDateTime(proposal.quoteSnapshot?.quotedAt ?? proposal.preflight.quote?.quotedAt ?? undefined)}
-                </strong>
-              </div>
-            </div>
-          </section>
+            <Card className="border-primary/20 bg-primary/5">
+              <CardHeader>
+                <CardDescription>Approval flow</CardDescription>
+                <CardTitle>Assisted execution only</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-4">
+                <p className="text-sm text-muted-foreground">
+                  The backend prepares the adapter intent, then your wallet signs the typed contract call. Nothing
+                  executes autonomously.
+                </p>
+                <Button
+                  data-testid="approve-proposal-button"
+                  disabled={!canApprove || approvalIsBusy}
+                  onClick={() => {
+                    void handleApprovalClick()
+                  }}
+                  type="button"
+                >
+                  {approvalIsBusy ? 'Preparing execution...' : 'Prepare and sign with wallet'}
+                </Button>
+                {!canApprove ? <p className="text-sm text-muted-foreground">Only pending or prepared proposals can be approved.</p> : null}
+                {approvalError ? (
+                  <Alert data-testid="proposal-approval-error" variant="destructive">
+                    <AlertTitle>Approval did not complete</AlertTitle>
+                    <AlertDescription>{approvalError}</AlertDescription>
+                  </Alert>
+                ) : null}
+                {submitMutation.isSuccess ? (
+                  <Alert className="border-primary/20 bg-primary/5" data-testid="proposal-approval-success">
+                    <AlertTitle>Signed transaction result recorded</AlertTitle>
+                    <AlertDescription>The backend audit trail has been updated.</AlertDescription>
+                  </Alert>
+                ) : null}
+              </CardContent>
+            </Card>
+          </CardContent>
+        </Card>
 
-          <section className="panel">
-            <div className="panel-header">
-              <div>
-                <p className="eyebrow">Guardrails</p>
-                <h3>Shown before signing</h3>
-              </div>
-            </div>
-            <div className="detail-list">
-              <div>
-                <span className="detail-label">Max slippage</span>
-                <strong>{proposal.guardrails.maxSlippageBps} bps</strong>
-              </div>
-              <div>
-                <span className="detail-label">Cooldown</span>
-                <strong>{proposal.guardrails.cooldownSeconds}s</strong>
-              </div>
-              <div>
-                <span className="detail-label">Minimum balance</span>
-                <strong>{proposal.guardrails.minBalance}</strong>
-              </div>
-              <div>
-                <span className="detail-label">Max position</span>
-                <strong>{proposal.guardrails.maxPositionSize}</strong>
-              </div>
-            </div>
-          </section>
+        <div className="grid content-start gap-4">
+          <Card>
+            <CardHeader>
+              <CardDescription>Preflight</CardDescription>
+              <CardTitle>Guardrail checks</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              {proposal.preflight.checks.map((check, index) => (
+                <Card className="bg-muted/25" key={`${check.code}-${index}`}>
+                  <CardContent className="flex flex-col gap-2 pt-6 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="font-medium">{formatCheckLabel(check.code)}</p>
+                      <p className="text-sm text-muted-foreground">{check.message}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2 sm:justify-end">
+                      <StatusBadge status={check.status} />
+                      <Badge variant="outline">{check.actualValue ?? check.expectedValue ?? 'No numeric payload'}</Badge>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Quote & state</CardDescription>
+              <CardTitle>Snapshot detail</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              <SummaryTile label="Evaluated at" value={formatDateTime(proposal.preflight.evaluatedAt)} />
+              <SummaryTile label="Protocol state" value={proposal.preflight.protocolState?.status ?? 'Unavailable'} />
+              <SummaryTile label="Quote protocol" value={proposal.quoteSnapshot?.protocolId ?? proposal.preflight.quote?.protocolId ?? 'Unavailable'} />
+              <SummaryTile
+                label="Quote captured"
+                value={formatDateTime(proposal.quoteSnapshot?.quotedAt ?? proposal.preflight.quote?.quotedAt ?? undefined)}
+              />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Guardrails</CardDescription>
+              <CardTitle>Shown before signing</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              <SummaryTile label="Max slippage" value={`${proposal.guardrails.maxSlippageBps} bps`} />
+              <SummaryTile label="Cooldown" value={`${proposal.guardrails.cooldownSeconds}s`} />
+              <SummaryTile label="Minimum balance" value={proposal.guardrails.minBalance} />
+              <SummaryTile label="Max position" value={proposal.guardrails.maxPositionSize} />
+            </CardContent>
+          </Card>
 
           {preparedExecution ? (
-            <section className="panel" data-testid="prepared-execution-summary">
-              <div className="panel-header">
-                <div>
-                  <p className="eyebrow">Prepared intent</p>
-                  <h3>Backend-calculated signing payload</h3>
-                </div>
-              </div>
-              <div className="detail-list">
-                <div>
-                  <span className="detail-label">Attempt</span>
-                  <strong>{preparedExecution.attempt.id}</strong>
-                </div>
-                <div>
-                  <span className="detail-label">Adapter intent</span>
-                  <strong>{preparedExecution.protocolIntent.summary}</strong>
-                </div>
-                <div>
-                  <span className="detail-label">Typed client</span>
-                  <strong>{preparedExecution.contractCall.typedClient}</strong>
-                </div>
-                <div>
-                  <span className="detail-label">Contract method</span>
-                  <strong>{preparedExecution.contractCall.method}</strong>
-                </div>
-              </div>
-            </section>
+            <Card data-testid="prepared-execution-summary">
+              <CardHeader>
+                <CardDescription>Prepared intent</CardDescription>
+                <CardTitle>Backend-calculated signing payload</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-3">
+                <SummaryTile label="Attempt" value={preparedExecution.attempt.id} />
+                <SummaryTile label="Adapter intent" value={preparedExecution.protocolIntent.summary} />
+                <Separator />
+                <SummaryTile label="Typed client" value={preparedExecution.contractCall.typedClient} />
+                <SummaryTile label="Contract method" value={preparedExecution.contractCall.method} />
+              </CardContent>
+            </Card>
           ) : null}
-        </section>
+        </div>
       </div>
     </section>
+  )
+}
+
+function SummaryTile({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <Card className="bg-muted/25 shadow-none">
+      <CardContent className="grid gap-2 pt-6">
+        <span className="text-xs font-medium uppercase tracking-[0.22em] text-muted-foreground">{label}</span>
+        <strong className="break-words text-base font-semibold">{value}</strong>
+      </CardContent>
+    </Card>
   )
 }

@@ -21,6 +21,11 @@ async function start(): Promise<void> {
       environment: config.NODE_ENV,
     })
     database = createDatabaseClient(config.DATABASE_URL, logger)
+    const readiness = await database.checkReadiness()
+    if (readiness.status === 'down') {
+      throw new Error(`Database is not ready: ${readiness.error ?? 'unknown readiness failure'}`)
+    }
+
     app = await buildApiApp({
       config,
       database,
@@ -40,7 +45,9 @@ async function start(): Promise<void> {
 
     logger.info(
       {
+        deploymentStage: config.DEPLOYMENT_STAGE,
         host: config.API_HOST,
+        network: config.ALGO_NETWORK,
         port: config.API_PORT,
       },
       'API service listening',

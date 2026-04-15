@@ -1,6 +1,16 @@
-import { supportedAssets } from '@strategy-builder/shared-domain'
+import { supportedAssets, type SupportedAssetId } from '@strategy-builder/shared-domain'
+
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 
 import { InlineFieldError } from '../../components/InlineFieldError'
+import { SelectField } from '../../components/SelectField'
+import { formatStatusLabel } from '../../lib/format'
 import {
   ACTION_OPTIONS,
   CREATE_STATUS_OPTIONS,
@@ -57,294 +67,310 @@ export function StrategyBuilderForm({
 
   return (
     <form
-      className="builder-grid"
+      className="grid content-start gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         onSubmit()
       }}
     >
-      <section className="panel">
-        <div className="panel-header">
-          <div>
-            <p className="eyebrow">Strategy basics</p>
-            <h3>Define the one supported automation rule</h3>
-          </div>
-        </div>
-
-        {generalErrors.length > 0 && (
-          <div className="error-summary" role="alert">
-            {generalErrors.map((error) => (
-              <p key={error}>{error}</p>
-            ))}
-          </div>
-        )}
-
-        <div className="form-grid">
-          {mode === 'create' && (
-            <label className="field">
-              <span>Status</span>
-              <select
-                data-testid="strategy-status-select"
-                value={draft.status}
-                onChange={(event) => pushDraft({ ...draft, status: event.target.value as StrategyBuilderDraft['status'] })}
-              >
-                {CREATE_STATUS_OPTIONS.map((status) => (
-                  <option key={status} value={status}>
-                    {status}
-                  </option>
+      <Card>
+        <CardHeader>
+          <CardDescription>Strategy basics</CardDescription>
+          <CardTitle>Define the one supported automation rule</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-5">
+          {generalErrors.length > 0 ? (
+            <Alert role="alert" variant="destructive">
+              <AlertTitle>Fix strategy errors</AlertTitle>
+              <AlertDescription className="grid gap-1">
+                {generalErrors.map((error) => (
+                  <span key={error}>{error}</span>
                 ))}
-              </select>
-            </label>
+              </AlertDescription>
+            </Alert>
+          ) : null}
+
+          <FieldGroup className="grid gap-5 md:grid-cols-2">
+            {mode === 'create' ? (
+              <Field>
+                <FieldLabel htmlFor="strategy-status">Status</FieldLabel>
+                <SelectField
+                  id="strategy-status"
+                  testId="strategy-status-select"
+                  onChange={(status) => pushDraft({ ...draft, status })}
+                  options={CREATE_STATUS_OPTIONS.map((status) => ({
+                    label: formatStatusLabel(status),
+                    value: status,
+                  }))}
+                  value={draft.status}
+                />
+              </Field>
+            ) : null}
+
+            <Field className="md:col-span-2" data-invalid={Boolean(errors.name)}>
+              <FieldLabel htmlFor="strategy-name">Strategy name</FieldLabel>
+              <Input
+                aria-invalid={Boolean(errors.name)}
+                data-testid="strategy-name-input"
+                id="strategy-name"
+                onChange={(event) => pushDraft({ ...draft, name: event.target.value })}
+                placeholder="ALGO protection threshold"
+                type="text"
+                value={draft.name}
+              />
+              <InlineFieldError message={errors.name} />
+            </Field>
+
+            <Field className="md:col-span-2" data-invalid={Boolean(errors.description)}>
+              <FieldLabel htmlFor="strategy-description">Description</FieldLabel>
+              <Textarea
+                aria-invalid={Boolean(errors.description)}
+                id="strategy-description"
+                onChange={(event) => pushDraft({ ...draft, description: event.target.value })}
+                placeholder="Explain the operator intent in plain language."
+                rows={3}
+                value={draft.description}
+              />
+              <InlineFieldError message={errors.description} />
+            </Field>
+
+            <Field data-invalid={Boolean(errors.sourceAssetId)}>
+              <FieldLabel htmlFor="source-asset">Source asset</FieldLabel>
+              <SelectField
+                id="source-asset"
+                onChange={(sourceAssetId) =>
+                  pushDraft({
+                    ...draft,
+                    sourceAssetId: sourceAssetId as SupportedAssetId,
+                  })
+                }
+                options={supportedAssets.map((asset) => ({
+                  label: asset.symbol,
+                  value: asset.id,
+                }))}
+                value={draft.sourceAssetId}
+              />
+              <InlineFieldError message={errors.sourceAssetId} />
+            </Field>
+          </FieldGroup>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardDescription>Trigger</CardDescription>
+          <CardTitle>One metric threshold only</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup className="grid gap-5 md:grid-cols-3">
+            <Field data-invalid={Boolean(errors['trigger.metricId'])}>
+              <FieldLabel htmlFor="trigger-metric">Metric</FieldLabel>
+              <SelectField
+                id="trigger-metric"
+                onChange={(triggerMetricId) =>
+                  pushDraft({
+                    ...draft,
+                    triggerMetricId,
+                  })
+                }
+                options={METRIC_OPTIONS.map((metricId) => ({
+                  label: metricId,
+                  value: metricId,
+                }))}
+                value={draft.triggerMetricId}
+              />
+              <InlineFieldError message={errors['trigger.metricId']} />
+            </Field>
+
+            <Field data-invalid={Boolean(errors['trigger.operator'])}>
+              <FieldLabel htmlFor="trigger-operator">Operator</FieldLabel>
+              <SelectField
+                id="trigger-operator"
+                onChange={(triggerOperator) =>
+                  pushDraft({
+                    ...draft,
+                    triggerOperator,
+                  })
+                }
+                options={OPERATOR_OPTIONS.map((operator) => ({
+                  label: operator,
+                  value: operator,
+                }))}
+                value={draft.triggerOperator}
+              />
+              <InlineFieldError message={errors['trigger.operator']} />
+            </Field>
+
+            <Field data-invalid={Boolean(errors['trigger.threshold'])}>
+              <FieldLabel htmlFor="trigger-threshold">Threshold</FieldLabel>
+              <Input
+                aria-invalid={Boolean(errors['trigger.threshold'])}
+                data-testid="trigger-threshold-input"
+                id="trigger-threshold"
+                inputMode="decimal"
+                onChange={(event) => pushDraft({ ...draft, triggerThreshold: event.target.value })}
+                type="text"
+                value={draft.triggerThreshold}
+              />
+              <InlineFieldError message={errors['trigger.threshold']} />
+            </Field>
+          </FieldGroup>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardDescription>Branching</CardDescription>
+          <CardTitle>Exactly one IF / ELSE branch</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 xl:grid-cols-2">
+            {(['ifTrue', 'ifFalse'] as const).map((branchKey) => {
+              const branch = draft[branchKey]
+              const protocols = getSupportedProtocolsForAction(branch.type)
+              const targetAssetOptions = getTargetAssetOptions(branch.type, draft.sourceAssetId)
+
+              return (
+                <Card className="bg-muted/25" key={branchKey}>
+                  <CardHeader>
+                    <Badge className="w-fit" variant="outline">
+                      {getBranchTitle(branchKey)}
+                    </Badge>
+                    <CardTitle className="text-lg">{branchKey === 'ifTrue' ? 'If condition is true' : 'If condition is false'}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <FieldGroup>
+                      <Field data-invalid={Boolean(errors[`branches.${branchKey}.type`])}>
+                        <FieldLabel htmlFor={`${branchKey}-action-type-select`}>Action type</FieldLabel>
+                        <SelectField
+                          id={`${branchKey}-action-type-select`}
+                          testId={`${branchKey}-action-type`}
+                          onChange={(actionType) => updateBranch(branchKey, 'type', actionType)}
+                          options={ACTION_OPTIONS.map((actionType) => ({
+                            label: actionType,
+                            value: actionType,
+                          }))}
+                          value={branch.type}
+                        />
+                        <InlineFieldError message={errors[`branches.${branchKey}.type`]} />
+                      </Field>
+
+                      <Field data-invalid={Boolean(errors[`branches.${branchKey}.protocolId`])}>
+                        <FieldLabel htmlFor={`${branchKey}-protocol`}>Protocol</FieldLabel>
+                        <SelectField
+                          id={`${branchKey}-protocol`}
+                          onChange={(protocolId) => updateBranch(branchKey, 'protocolId', protocolId)}
+                          options={protocols.map((protocol) => ({
+                            label: protocol.displayName,
+                            value: protocol.id,
+                          }))}
+                          value={branch.protocolId}
+                        />
+                        <InlineFieldError message={errors[`branches.${branchKey}.protocolId`]} />
+                      </Field>
+
+                      <Field data-invalid={Boolean(errors[`branches.${branchKey}.targetAssetId`])}>
+                        <FieldLabel htmlFor={`${branchKey}-target-asset`}>Target asset</FieldLabel>
+                        <SelectField
+                          id={`${branchKey}-target-asset`}
+                          onChange={(targetAssetId) =>
+                            updateBranch(branchKey, 'targetAssetId', targetAssetId as SupportedAssetId)
+                          }
+                          options={targetAssetOptions.map((asset) => ({
+                            label: asset.symbol,
+                            value: asset.id,
+                          }))}
+                          value={branch.targetAssetId}
+                        />
+                        <InlineFieldError message={errors[`branches.${branchKey}.targetAssetId`]} />
+                      </Field>
+                    </FieldGroup>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardDescription>Guardrails</CardDescription>
+          <CardTitle>Visible safety constraints</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <FieldSet>
+            <FieldLegend>Preflight limits shown before signing</FieldLegend>
+            <FieldDescription>These values become part of the compiled DSL and proposal review surface.</FieldDescription>
+            <FieldGroup className="grid gap-5 md:grid-cols-2">
+              <Field data-invalid={Boolean(errors['guardrails.maxSlippageBps'])}>
+                <FieldLabel htmlFor="max-slippage-bps">Max slippage (bps)</FieldLabel>
+                <Input
+                  aria-invalid={Boolean(errors['guardrails.maxSlippageBps'])}
+                  id="max-slippage-bps"
+                  inputMode="numeric"
+                  onChange={(event) => pushDraft({ ...draft, maxSlippageBps: event.target.value })}
+                  type="text"
+                  value={draft.maxSlippageBps}
+                />
+                <InlineFieldError message={errors['guardrails.maxSlippageBps']} />
+              </Field>
+
+              <Field data-invalid={Boolean(errors['guardrails.cooldownSeconds'])}>
+                <FieldLabel htmlFor="cooldown-seconds">Cooldown (seconds)</FieldLabel>
+                <Input
+                  aria-invalid={Boolean(errors['guardrails.cooldownSeconds'])}
+                  id="cooldown-seconds"
+                  inputMode="numeric"
+                  onChange={(event) => pushDraft({ ...draft, cooldownSeconds: event.target.value })}
+                  type="text"
+                  value={draft.cooldownSeconds}
+                />
+                <InlineFieldError message={errors['guardrails.cooldownSeconds']} />
+              </Field>
+
+              <Field data-invalid={Boolean(errors['guardrails.minBalance'])}>
+                <FieldLabel htmlFor="min-balance">Minimum balance</FieldLabel>
+                <Input
+                  aria-invalid={Boolean(errors['guardrails.minBalance'])}
+                  id="min-balance"
+                  inputMode="decimal"
+                  onChange={(event) => pushDraft({ ...draft, minBalance: event.target.value })}
+                  type="text"
+                  value={draft.minBalance}
+                />
+                <InlineFieldError message={errors['guardrails.minBalance']} />
+              </Field>
+
+              <Field data-invalid={Boolean(errors['guardrails.maxPositionSize'])}>
+                <FieldLabel htmlFor="max-position-size">Maximum position size</FieldLabel>
+                <Input
+                  aria-invalid={Boolean(errors['guardrails.maxPositionSize'])}
+                  id="max-position-size"
+                  inputMode="decimal"
+                  onChange={(event) => pushDraft({ ...draft, maxPositionSize: event.target.value })}
+                  type="text"
+                  value={draft.maxPositionSize}
+                />
+                <InlineFieldError message={errors['guardrails.maxPositionSize']} />
+              </Field>
+            </FieldGroup>
+          </FieldSet>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          {!walletConnected ? (
+            <p className="text-sm text-muted-foreground">Connect a wallet to create or update a strategy.</p>
+          ) : (
+            <p className="text-sm text-muted-foreground">Saving records the canonical strategy version for keeper review.</p>
           )}
-
-          <label className="field field-span-full">
-            <span>Strategy name</span>
-            <input
-              data-testid="strategy-name-input"
-              placeholder="ALGO protection threshold"
-              type="text"
-              value={draft.name}
-              onChange={(event) => pushDraft({ ...draft, name: event.target.value })}
-            />
-            <InlineFieldError message={errors.name} />
-          </label>
-
-          <label className="field field-span-full">
-            <span>Description</span>
-            <textarea
-              placeholder="Explain the operator intent in plain language."
-              rows={3}
-              value={draft.description}
-              onChange={(event) => pushDraft({ ...draft, description: event.target.value })}
-            />
-            <InlineFieldError message={errors.description} />
-          </label>
-
-          <label className="field">
-            <span>Source asset</span>
-            <select
-              value={draft.sourceAssetId}
-              onChange={(event) =>
-                pushDraft({
-                  ...draft,
-                  sourceAssetId: event.target.value as StrategyBuilderDraft['sourceAssetId'],
-                })
-              }
-            >
-              {supportedAssets.map((asset) => (
-                <option key={asset.id} value={asset.id}>
-                  {asset.symbol}
-                </option>
-              ))}
-            </select>
-            <InlineFieldError message={errors.sourceAssetId} />
-          </label>
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="panel-header">
-          <div>
-            <p className="eyebrow">Trigger</p>
-            <h3>One metric threshold only</h3>
-          </div>
-        </div>
-
-        <div className="form-grid form-grid-three">
-          <label className="field">
-            <span>Metric</span>
-            <select
-              value={draft.triggerMetricId}
-              onChange={(event) =>
-                pushDraft({
-                  ...draft,
-                  triggerMetricId: event.target.value as StrategyBuilderDraft['triggerMetricId'],
-                })
-              }
-            >
-              {METRIC_OPTIONS.map((metricId) => (
-                <option key={metricId} value={metricId}>
-                  {metricId}
-                </option>
-              ))}
-            </select>
-            <InlineFieldError message={errors['trigger.metricId']} />
-          </label>
-
-          <label className="field">
-            <span>Operator</span>
-            <select
-              value={draft.triggerOperator}
-              onChange={(event) =>
-                pushDraft({
-                  ...draft,
-                  triggerOperator: event.target.value as StrategyBuilderDraft['triggerOperator'],
-                })
-              }
-            >
-              {OPERATOR_OPTIONS.map((operator) => (
-                <option key={operator} value={operator}>
-                  {operator}
-                </option>
-              ))}
-            </select>
-            <InlineFieldError message={errors['trigger.operator']} />
-          </label>
-
-          <label className="field">
-            <span>Threshold</span>
-            <input
-              data-testid="trigger-threshold-input"
-              inputMode="decimal"
-              type="text"
-              value={draft.triggerThreshold}
-              onChange={(event) => pushDraft({ ...draft, triggerThreshold: event.target.value })}
-            />
-            <InlineFieldError message={errors['trigger.threshold']} />
-          </label>
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="panel-header">
-          <div>
-            <p className="eyebrow">Branching</p>
-            <h3>Exactly one IF / ELSE branch</h3>
-          </div>
-        </div>
-
-        <div className="branch-grid">
-          {(['ifTrue', 'ifFalse'] as const).map((branchKey) => {
-            const branch = draft[branchKey]
-            const protocols = getSupportedProtocolsForAction(branch.type)
-            const targetAssetOptions = getTargetAssetOptions(branch.type, draft.sourceAssetId)
-
-            return (
-              <section className="branch-card" key={branchKey}>
-                <p className="eyebrow">{getBranchTitle(branchKey)}</p>
-                <div className="form-grid">
-                  <label className="field">
-                    <span>Action type</span>
-                    <select
-                      data-testid={`${branchKey}-action-type`}
-                      value={branch.type}
-                      onChange={(event) =>
-                        updateBranch(branchKey, 'type', event.target.value as StrategyBuilderDraft['ifTrue']['type'])
-                      }
-                    >
-                      {ACTION_OPTIONS.map((actionType) => (
-                        <option key={actionType} value={actionType}>
-                          {actionType}
-                        </option>
-                      ))}
-                    </select>
-                    <InlineFieldError message={errors[`branches.${branchKey}.type`]} />
-                  </label>
-
-                  <label className="field">
-                    <span>Protocol</span>
-                    <select
-                      value={branch.protocolId}
-                      onChange={(event) => updateBranch(branchKey, 'protocolId', event.target.value)}
-                    >
-                      {protocols.map((protocol) => (
-                        <option key={protocol.id} value={protocol.id}>
-                          {protocol.displayName}
-                        </option>
-                      ))}
-                    </select>
-                    <InlineFieldError message={errors[`branches.${branchKey}.protocolId`]} />
-                  </label>
-
-                  <label className="field">
-                    <span>Target asset</span>
-                    <select
-                      value={branch.targetAssetId}
-                      onChange={(event) =>
-                        updateBranch(branchKey, 'targetAssetId', event.target.value as StrategyBuilderDraft['ifTrue']['targetAssetId'])
-                      }
-                    >
-                      {targetAssetOptions.map((asset) => (
-                        <option key={asset.id} value={asset.id}>
-                          {asset.symbol}
-                        </option>
-                      ))}
-                    </select>
-                    <InlineFieldError message={errors[`branches.${branchKey}.targetAssetId`]} />
-                  </label>
-                </div>
-              </section>
-            )
-          })}
-        </div>
-      </section>
-
-      <section className="panel">
-        <div className="panel-header">
-          <div>
-            <p className="eyebrow">Guardrails</p>
-            <h3>Visible safety constraints</h3>
-          </div>
-        </div>
-
-        <div className="form-grid form-grid-two">
-          <label className="field">
-            <span>Max slippage (bps)</span>
-            <input
-              inputMode="numeric"
-              type="text"
-              value={draft.maxSlippageBps}
-              onChange={(event) => pushDraft({ ...draft, maxSlippageBps: event.target.value })}
-            />
-            <InlineFieldError message={errors['guardrails.maxSlippageBps']} />
-          </label>
-
-          <label className="field">
-            <span>Cooldown (seconds)</span>
-            <input
-              inputMode="numeric"
-              type="text"
-              value={draft.cooldownSeconds}
-              onChange={(event) => pushDraft({ ...draft, cooldownSeconds: event.target.value })}
-            />
-            <InlineFieldError message={errors['guardrails.cooldownSeconds']} />
-          </label>
-
-          <label className="field">
-            <span>Minimum balance</span>
-            <input
-              inputMode="decimal"
-              type="text"
-              value={draft.minBalance}
-              onChange={(event) => pushDraft({ ...draft, minBalance: event.target.value })}
-            />
-            <InlineFieldError message={errors['guardrails.minBalance']} />
-          </label>
-
-          <label className="field">
-            <span>Maximum position size</span>
-            <input
-              inputMode="decimal"
-              type="text"
-              value={draft.maxPositionSize}
-              onChange={(event) => pushDraft({ ...draft, maxPositionSize: event.target.value })}
-            />
-            <InlineFieldError message={errors['guardrails.maxPositionSize']} />
-          </label>
-        </div>
-      </section>
-
-      <div className="form-actions">
-        {!walletConnected && <p className="wallet-hint">Connect a wallet to create or update a strategy.</p>}
-        <button
-          className="primary-button"
-          data-testid="save-strategy-button"
-          disabled={!walletConnected || isSubmitting}
-          type="submit"
-        >
-          {isSubmitting ? 'Saving...' : mode === 'create' ? 'Create strategy' : 'Save changes'}
-        </button>
-      </div>
+          <Button data-testid="save-strategy-button" disabled={!walletConnected || isSubmitting} type="submit">
+            {isSubmitting ? 'Saving...' : mode === 'create' ? 'Create strategy' : 'Save changes'}
+          </Button>
+        </CardContent>
+      </Card>
     </form>
   )
 }

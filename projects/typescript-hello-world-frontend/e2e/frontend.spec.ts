@@ -231,8 +231,8 @@ test('compiled DSL preview updates on the create page', async ({ page }) => {
   await page.goto('/strategies/new')
   await page.getByTestId('strategy-name-input').fill('ALGO floor watch')
 
-  await expect(page.getByTestId('compiled-dsl-preview')).toContainText('"name":"ALGO floor watch"')
-  await expect(page.getByTestId('compiled-dsl-preview')).toContainText('"version":"1.0.0"')
+  await expect(page.getByTestId('compiled-dsl-preview')).toContainText('"name": "ALGO floor watch"')
+  await expect(page.getByTestId('compiled-dsl-preview')).toContainText('"version": "1.0.0"')
 })
 
 test('execution proposal list renders keeper-created proposals', async ({ page }) => {

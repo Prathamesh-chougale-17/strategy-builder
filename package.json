@@ -12,6 +12,11 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
+    "ci:check": "npm run lint && npm run typecheck && npm test && npm run test:ci-validation && npm run validate:release",
+    "ci:contracts": "algokit project run build -t contract && algokit project run audit-teal -t contract",
+    "ci:e2e": "npm exec --prefix projects/typescript-hello-world-frontend -- playwright install chromium --with-deps && npm run test:e2e --prefix projects/typescript-hello-world-frontend",
+    "ci:frontend": "npm run test --prefix projects/typescript-hello-world-frontend && npm run build --prefix projects/typescript-hello-world-frontend",
+    "ci:integration": "npm run test:api:integration",
     "db:api:migrate": "npm run prisma:migrate:deploy -w @strategy-builder/api",
     "db:api:seed": "npm run prisma:seed -w @strategy-builder/api",
     "dev:api": "npm run dev -w @strategy-builder/api",
@@ -19,9 +24,15 @@
     "db:up": "docker compose -f docker-compose.dev.yml up -d postgres",
     "db:down": "docker compose -f docker-compose.dev.yml down -v",
     "lint": "npm run lint --workspaces --if-present",
+    "deploy:contracts:localnet": "algokit project deploy localnet --project-name typescript-hello-world",
+    "deploy:contracts:testnet": "algokit project deploy testnet --project-name typescript-hello-world --ci",
+    "smoke:api": "npm run prisma:generate -w @strategy-builder/api && npm exec -w @strategy-builder/api -- vitest run test/health.test.ts",
+    "smoke:localnet": "algokit localnet start && algokit project run build -t contract && algokit project deploy localnet --project-name typescript-hello-world",
     "test:api:integration": "npm run test:integration -w @strategy-builder/api",
+    "test:ci-validation": "node scripts/validate-ci.mjs",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "validate:release": "node scripts/validate-release.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.25.1",

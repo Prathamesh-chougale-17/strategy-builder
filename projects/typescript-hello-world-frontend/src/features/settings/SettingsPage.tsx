@@ -1,9 +1,17 @@
-import { APP_SPEC } from '../../contracts/HelloWorld'
 import { supportedAssets, supportedProtocols, type SupportedProtocolId } from '@strategy-builder/shared-domain'
+
+import { APP_SPEC } from '../../contracts/HelloWorld'
 import {
   getProtocolAdapterEnvironmentConfig,
   type ProtocolAdapterNetwork,
 } from '@strategy-builder/protocol-adapters/protocol-config'
+
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+
+import { PageHeader } from '../../components/PageHeader'
 
 function getCurrentProtocolNetwork(): ProtocolAdapterNetwork {
   const network = import.meta.env.VITE_ALGOD_NETWORK
@@ -17,120 +25,147 @@ export function SettingsPage() {
   )
 
   return (
-    <section className="page-section">
-      <div className="page-header">
-        <p className="eyebrow">Settings</p>
-        <h1>Supported protocols and runtime transparency</h1>
-        <p className="page-copy">
-          This page makes the active MVP surface explicit: supported assets, allowed protocols, adapter network config,
-          and the official typed client that ships with the generated AlgoKit frontend.
-        </p>
-      </div>
+    <section className="grid gap-6">
+      <PageHeader
+        description="This page makes the active MVP surface explicit: supported assets, allowed protocols, adapter config, and the generated AlgoKit typed client."
+        eyebrow="Settings"
+        title="Supported protocols and runtime transparency"
+      />
 
-      <div className="detail-grid">
-        <section className="panel">
-          <div className="panel-header">
-            <div>
-              <p className="eyebrow">Supported protocols</p>
-              <h3>MVP adapter scope</h3>
-            </div>
-          </div>
-          <div className="stack-list">
-            {protocolConfigs.map((config) => (
-              <article className="stack-card" key={config.protocolId}>
-                <div>
-                  <h4>{config.protocolId}</h4>
-                  <p>Network: {config.network}</p>
-                </div>
-                <div className="stack-meta">
-                  <span>{supportedProtocols.find((protocol) => protocol.id === config.protocolId)?.supportedActionTypes.join(', ')}</span>
-                  <span>{config.features.enabled ? 'Enabled' : 'Disabled'}</span>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
+      <Tabs defaultValue="protocols" className="grid gap-4">
+        <TabsList>
+          <TabsTrigger value="protocols">Protocols</TabsTrigger>
+          <TabsTrigger value="assets">Assets</TabsTrigger>
+          <TabsTrigger value="runtime">Runtime</TabsTrigger>
+        </TabsList>
 
-        <section className="panel">
-          <div className="panel-header">
-            <div>
-              <p className="eyebrow">Supported assets</p>
-              <h3>Catalog constraints</h3>
-            </div>
-          </div>
-          <div className="stack-list">
-            {supportedAssets.map((asset) => (
-              <article className="stack-card" key={asset.id}>
-                <div>
-                  <h4>{asset.symbol}</h4>
-                  <p>{asset.displayName}</p>
-                </div>
-                <div className="stack-meta">
-                  <span>{asset.kind}</span>
-                  <span>{asset.decimals} decimals</span>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-      </div>
+        <TabsContent value="protocols">
+          <Card>
+            <CardHeader>
+              <CardDescription>Supported protocols</CardDescription>
+              <CardTitle>MVP adapter scope</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-hidden rounded-xl border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Protocol</TableHead>
+                      <TableHead>Network</TableHead>
+                      <TableHead>Actions</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {protocolConfigs.map((config) => (
+                      <TableRow key={config.protocolId}>
+                        <TableCell className="font-medium">{config.protocolId}</TableCell>
+                        <TableCell>{config.network}</TableCell>
+                        <TableCell>
+                          {supportedProtocols.find((protocol) => protocol.id === config.protocolId)?.supportedActionTypes.join(', ')}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={config.features.enabled ? 'default' : 'outline'}>
+                            {config.features.enabled ? 'Enabled' : 'Disabled'}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-      <div className="detail-grid">
-        <section className="panel">
-          <div className="panel-header">
-            <div>
-              <p className="eyebrow">Adapter environment</p>
-              <h3>Centralized config</h3>
-            </div>
-          </div>
-          <div className="stack-list">
-            {protocolConfigs.map((config) => (
-              <article className="stack-card" key={`${config.protocolId}-${config.network}`}>
-                <div>
-                  <h4>{config.protocolId}</h4>
-                  <p>Asset IDs: {JSON.stringify(config.assetIds)}</p>
-                </div>
-                <div className="stack-meta">
-                  <span>App IDs: {JSON.stringify(config.appIds)}</span>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
+        <TabsContent value="assets">
+          <Card>
+            <CardHeader>
+              <CardDescription>Supported assets</CardDescription>
+              <CardTitle>Catalog constraints</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-hidden rounded-xl border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Symbol</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Kind</TableHead>
+                      <TableHead>Decimals</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {supportedAssets.map((asset) => (
+                      <TableRow key={asset.id}>
+                        <TableCell className="font-medium">{asset.symbol}</TableCell>
+                        <TableCell>{asset.displayName}</TableCell>
+                        <TableCell>{asset.kind}</TableCell>
+                        <TableCell>{asset.decimals}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-        <section className="panel">
-          <div className="panel-header">
-            <div>
-              <p className="eyebrow">Typed client linkage</p>
-              <h3>Official AlgoKit generated client</h3>
-            </div>
+        <TabsContent value="runtime">
+          <div className="grid gap-4 xl:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardDescription>Adapter environment</CardDescription>
+                <CardTitle>Centralized config</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-3">
+                {protocolConfigs.map((config) => (
+                  <Card className="bg-muted/25" key={`${config.protocolId}-${config.network}`}>
+                    <CardContent className="grid gap-2 pt-6">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <strong>{config.protocolId}</strong>
+                        <Badge variant="secondary">{config.network}</Badge>
+                      </div>
+                      <p className="break-all text-sm text-muted-foreground">Asset IDs: {JSON.stringify(config.assetIds)}</p>
+                      <p className="break-all text-sm text-muted-foreground">App IDs: {JSON.stringify(config.appIds)}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardDescription>Typed client linkage</CardDescription>
+                <CardTitle>Official AlgoKit generated client</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-3">
+                <RuntimeTile label="Contract name" value={APP_SPEC.name} />
+                <RuntimeTile label="Methods" value={APP_SPEC.methods.length} />
+                <RuntimeTile label="Networks linked" value={Object.keys(APP_SPEC.networks ?? {}).length} />
+                <RuntimeTile label="API base URL" value={import.meta.env.VITE_API_BASE_URL} />
+                <Card className="border-primary/20 bg-primary/5">
+                  <CardContent className="pt-6 text-sm text-muted-foreground">
+                    The generated typed client is preserved from the official template. A controller contract state view
+                    can plug into this surface later without replacing the frontend foundation.
+                  </CardContent>
+                </Card>
+              </CardContent>
+            </Card>
           </div>
-          <div className="detail-list">
-            <div>
-              <span className="detail-label">Contract name</span>
-              <strong>{APP_SPEC.name}</strong>
-            </div>
-            <div>
-              <span className="detail-label">Methods</span>
-              <strong>{APP_SPEC.methods.length}</strong>
-            </div>
-            <div>
-              <span className="detail-label">Networks linked</span>
-              <strong>{Object.keys(APP_SPEC.networks ?? {}).length}</strong>
-            </div>
-            <div>
-              <span className="detail-label">API base URL</span>
-              <strong>{import.meta.env.VITE_API_BASE_URL}</strong>
-            </div>
-          </div>
-          <div className="panel-callout">
-            <p>
-              The generated typed client is preserved from the official template. A dedicated controller contract state
-              view can plug into this surface in a later phase without replacing the frontend foundation.
-            </p>
-          </div>
-        </section>
-      </div>
+        </TabsContent>
+      </Tabs>
     </section>
+  )
+}
+
+function RuntimeTile({ label, value }: { label: string; value: string | number }) {
+  return (
+    <Card className="bg-muted/25">
+      <CardContent className="grid gap-2 pt-6">
+        <span className="text-xs font-medium uppercase tracking-[0.22em] text-muted-foreground">{label}</span>
+        <strong className="break-words text-base font-semibold">{value}</strong>
+      </CardContent>
+    </Card>
   )
 }

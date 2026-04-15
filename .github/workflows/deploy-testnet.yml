@@ -1,0 +1,40 @@
+name: Deploy TestNet Contracts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-testnet:
+    name: Deploy contracts to TestNet
+    runs-on: ubuntu-latest
+    environment: testnet
+    env:
+      NODE_ENV: production
+      LOG_LEVEL: info
+      DEPLOYMENT_STAGE: testnet
+      VAULT_AUTOMATION_MODE: dry_run
+      UNATTENDED_AUTOMATION_ENABLED: 'false'
+      ALGO_NETWORK: testnet
+      DEPLOYER_MNEMONIC: ${{ secrets.DEPLOYER_MNEMONIC }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --upgrade pip pipx
+          python -m pipx ensurepath
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          pipx install algokit
+      - run: algokit --version
+      - run: algokit project bootstrap all --ci
+      - run: npm ci
+      - run: npm run validate:release
+      - run: npm run deploy:contracts:testnet

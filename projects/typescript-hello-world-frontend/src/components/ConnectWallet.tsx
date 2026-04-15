@@ -1,4 +1,9 @@
 import { useWallet, Wallet, WalletId } from '@txnlab/use-wallet-react'
+
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Separator } from '@/components/ui/separator'
+
 import Account from './Account'
 
 interface ConnectWalletInterface {
@@ -12,92 +17,78 @@ const ConnectWallet = ({ openModal, closeModal }: ConnectWalletInterface) => {
   const isKmd = (wallet: Wallet) => wallet.id === WalletId.KMD
 
   return (
-    <dialog
-      aria-label="Wallet connection"
-      className={`modal ${openModal ? 'modal-open' : ''}`}
-      id="connect_wallet_modal"
+    <Dialog
+      onOpenChange={(open) => {
+        if (!open) {
+          closeModal()
+        }
+      }}
       open={openModal}
-      style={{ display: openModal ? 'grid' : 'none' }}
     >
-      <div className="modal-box">
-        <div className="modal-header">
-          <div>
-            <p className="eyebrow">Wallet connection</p>
-            <h3>Select wallet provider</h3>
-          </div>
-          <button className="ghost-button" onClick={closeModal} type="button">
-            Close
-          </button>
-        </div>
+      <DialogContent aria-label="Wallet connection" className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Select wallet provider</DialogTitle>
+          <DialogDescription>
+            Connect only for explicit operator actions. This MVP does not rekey wallets or run unattended execution.
+          </DialogDescription>
+        </DialogHeader>
 
-        <div className="wallet-provider-list">
-          {activeAddress && (
+        <div className="grid gap-3">
+          {activeAddress ? (
             <>
               <Account />
-              <div className="section-divider" />
+              <Separator />
             </>
-          )}
+          ) : null}
 
           {!activeAddress &&
             wallets?.map((wallet) => (
-              <button
-                className="wallet-provider-card"
+              <Button
+                className="h-auto justify-start gap-3 rounded-xl border bg-card px-4 py-3"
                 data-test-id={`${wallet.id}-connect`}
                 key={`provider-${wallet.id}`}
-                type="button"
                 onClick={() => {
                   return wallet.connect()
                 }}
+                type="button"
+                variant="outline"
               >
-                {!isKmd(wallet) && (
-                  <img
-                    alt={`wallet_icon_${wallet.id}`}
-                    src={wallet.metadata.icon}
-                    style={{ objectFit: 'contain', width: '30px', height: 'auto' }}
-                  />
-                )}
+                {!isKmd(wallet) ? (
+                  <img alt={`wallet_icon_${wallet.id}`} className="h-8 w-8 object-contain" src={wallet.metadata.icon} />
+                ) : null}
                 <span>{isKmd(wallet) ? 'LocalNet Wallet' : wallet.metadata.name}</span>
-              </button>
+              </Button>
             ))}
         </div>
 
-        <div className="modal-actions">
-          <button
-            className="secondary-button"
-            data-test-id="close-wallet-modal"
-            type="button"
-            onClick={() => {
-              closeModal()
-            }}
-          >
-            Close
-          </button>
-          {activeAddress && (
-            <button
-              className="danger-button"
+        <DialogFooter>
+          {activeAddress ? (
+            <Button
               data-test-id="logout"
-              type="button"
               onClick={async () => {
                 if (wallets) {
                   const activeWallet = wallets.find((w) => w.isActive)
                   if (activeWallet) {
                     await activeWallet.disconnect()
                   } else {
-                    // Required for logout/cleanup of inactive providers
-                    // For instance, when you login to localnet wallet and switch network
-                    // to testnet/mainnet or vice verse.
                     localStorage.removeItem('@txnlab/use-wallet:v3')
                     window.location.reload()
                   }
                 }
               }}
+              type="button"
+              variant="destructive"
             >
               Logout
-            </button>
-          )}
-        </div>
-      </div>
-    </dialog>
+            </Button>
+          ) : null}
+          <Button data-test-id="close-wallet-modal" onClick={closeModal} type="button" variant="outline">
+            Close
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
+
 export default ConnectWallet

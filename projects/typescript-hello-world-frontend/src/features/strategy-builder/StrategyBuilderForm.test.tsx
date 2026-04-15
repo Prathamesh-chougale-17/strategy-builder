@@ -6,6 +6,11 @@ import { renderWithProviders } from '../../test/render'
 import { StrategyBuilderForm } from './StrategyBuilderForm'
 import { createDefaultStrategyBuilderDraft } from './strategy-builder'
 
+async function chooseSelectOption(user: ReturnType<typeof userEvent.setup>, trigger: HTMLElement, optionName: string) {
+  await user.click(trigger)
+  await user.click(await screen.findByRole('option', { name: optionName }))
+}
+
 describe('StrategyBuilderForm', () => {
   it('sanitizes protocol and target asset when branch action type changes', async () => {
     const user = userEvent.setup()
@@ -24,7 +29,7 @@ describe('StrategyBuilderForm', () => {
       />,
     )
 
-    await user.selectOptions(screen.getByTestId('ifTrue-action-type'), 'lend')
+    await chooseSelectOption(user, screen.getByTestId('ifTrue-action-type'), 'lend')
 
     expect(handleChange).toHaveBeenCalled()
     const nextDraft = handleChange.mock.lastCall?.[0]
@@ -50,7 +55,7 @@ describe('StrategyBuilderForm', () => {
       />,
     )
 
-    await user.selectOptions(screen.getByLabelText(/source asset/i), 'usdc')
+    await chooseSelectOption(user, screen.getByLabelText(/source asset/i), 'USDC')
 
     const nextDraft = handleChange.mock.lastCall?.[0]
     expect(nextDraft.sourceAssetId).toBe('usdc')

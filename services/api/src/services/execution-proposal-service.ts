@@ -28,7 +28,7 @@ import { ConflictError, NotFoundError } from '../errors/app-error.js'
 import { mapExecutionProposalDetail, mapExecutionProposalSummary, type ExecutionProposalDetailDto, type ExecutionProposalSummaryDto } from '../dto/execution-proposal.js'
 import type { ExecutionAttemptRecord, ExecutionProposalDetailRecord, ExecutionProposalRepository } from '../repositories/execution-proposal-repository.js'
 import type { ListExecutionProposalsQuery } from '../schemas/execution-proposal.js'
-import { Prisma } from '../../generated/prisma/client'
+import type { Prisma } from '../../generated/prisma/client'
 
 const ActionListSchema = z.array(ActionSchema).min(1).max(1)
 const StoredExecutionIntentSchema = z.object({

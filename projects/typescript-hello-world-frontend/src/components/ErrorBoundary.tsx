@@ -1,5 +1,8 @@
 import React, { ReactNode } from 'react'
 
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+
 interface ErrorBoundaryProps {
   children: ReactNode
 }
@@ -16,24 +19,29 @@ class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundarySta
   }
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
-    // Update state so the next render will show the fallback UI.
-    return { hasError: true, error: error }
+    return { hasError: true, error }
   }
 
   render(): ReactNode {
     if (this.state.hasError) {
+      const message = this.state.error?.message.includes('Attempt to get default algod configuration')
+        ? 'Please create a frontend .env file from .env.template and fill in the Algod, Indexer, and wallet network values.'
+        : this.state.error?.message
+
       return (
-        <div className="error-shell">
-          <section className="error-panel">
-            <p className="eyebrow">Application error</p>
-            <h1>Frontend configuration needs attention</h1>
-            <p>
-                {this.state.error?.message.includes('Attempt to get default algod configuration')
-                  ? 'Please make sure to set up your environment variables correctly. Create a .env file based on .env.template and fill in the required values. This controls the network and credentials for connections with Algod and Indexer.'
-                  : this.state.error?.message}
-            </p>
-          </section>
-        </div>
+        <main className="grid min-h-screen place-items-center bg-background p-6">
+          <Card className="max-w-2xl shadow-xl">
+            <CardHeader>
+              <CardTitle>Frontend configuration needs attention</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Alert variant="destructive">
+                <AlertTitle>Application error</AlertTitle>
+                <AlertDescription>{message}</AlertDescription>
+              </Alert>
+            </CardContent>
+          </Card>
+        </main>
       )
     }
 

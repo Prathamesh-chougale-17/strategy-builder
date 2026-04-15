@@ -26,6 +26,11 @@ async function start(): Promise<void> {
       environment: config.NODE_ENV,
     })
     database = createKeeperDatabaseClient(config.DATABASE_URL, logger)
+    const readiness = await database.checkReadiness()
+    if (readiness.status === 'down') {
+      throw new Error(`Database is not ready: ${readiness.error ?? 'unknown readiness failure'}`)
+    }
+
     const strategyLoader = createStrategyLoaderRepository(database.prisma)
     const proposalRepository = createKeeperExecutionProposalRepository(database.prisma)
     const adapterRegistry = createKeeperProtocolAdapterRegistry({
@@ -71,12 +76,14 @@ async function start(): Promise<void> {
       {
         dryRun: config.KEEPER_DRY_RUN,
         adapterMode: config.KEEPER_ADAPTER_MODE,
+        deploymentStage: config.DEPLOYMENT_STAGE,
         fixturePath: config.KEEPER_INPUT_FIXTURES_PATH,
         maxMetricAgeSeconds: config.KEEPER_MAX_METRIC_AGE_SECONDS,
         maxQuoteAgeSeconds: config.KEEPER_MAX_QUOTE_AGE_SECONDS,
         pollIntervalMs: config.KEEPER_POLL_INTERVAL_MS,
         proposalTtlSeconds: config.KEEPER_PROPOSAL_TTL_SECONDS,
         protocolNetwork: config.KEEPER_PROTOCOL_NETWORK,
+        vaultAutomationMode: config.VAULT_AUTOMATION_MODE,
       },
       'Keeper service started',
     )

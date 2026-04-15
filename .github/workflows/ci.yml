@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  workspace-checks:
+    name: Workspace lint, types, unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run ci:check
+
+  api-integration:
+    name: API integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: strategy_builder
+          POSTGRES_USER: strategy_builder
+          POSTGRES_PASSWORD: strategy_builder
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U strategy_builder -d strategy_builder"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      LOG_LEVEL: debug
+      DEPLOYMENT_STAGE: localnet
+      VAULT_AUTOMATION_MODE: disabled
+      UNATTENDED_AUTOMATION_ENABLED: 'false'
+      DATABASE_URL: postgresql://strategy_builder:strategy_builder@127.0.0.1:5433/strategy_builder
+      TEST_DATABASE_URL: postgresql://strategy_builder:strategy_builder@127.0.0.1:5433/strategy_builder_api_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run ci:integration
+
+  frontend-e2e:
+    name: Frontend unit and E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: projects/typescript-hello-world-frontend/package-lock.json
+      - run: npm ci --prefix projects/typescript-hello-world-frontend
+      - run: npm run ci:frontend
+      - run: npm run ci:e2e
+
+  localnet-contract-smoke:
+    name: LocalNet contract smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --upgrade pip pipx
+          python -m pipx ensurepath
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          pipx install algokit
+      - run: algokit --version
+      - run: algokit project bootstrap all --ci
+      - run: npm run ci:contracts
+      - run: npm run smoke:localnet
